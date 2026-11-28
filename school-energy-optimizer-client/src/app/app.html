@@ -1,0 +1,20 @@
+<main class="status">
+  <h1>Енерго·Дневник</h1>
+
+  @switch (connection()) {
+    @case ('checking') {
+      <p>Проверка на връзката със сървъра…</p>
+    }
+    @case ('connected') {
+      <p class="ok">Сървърът и базата данни са свързани.</p>
+    }
+    @case ('no-database') {
+      <p class="warn">Сървърът работи, но няма връзка с базата данни.</p>
+    }
+    @case ('offline') {
+      <p class="error">Няма връзка със сървъра.</p>
+    }
+  }
+</main>
+
+<router-outlet />
