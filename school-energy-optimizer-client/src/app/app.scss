@@ -1,25 +1,9 @@
-.status {
-  padding: 2.75rem 2rem 2rem 120px;
+.page {
+  padding: 44px 56px 56px 120px;
+}
 
-  h1 {
-    font-size: 2.5rem;
-    margin-bottom: 0.75rem;
+@media (max-width: 900px) {
+  .page {
+    padding: 24px 16px;
   }
-
-  p {
-    margin: 0;
-    font-size: 1.125rem;
-  }
-}
-
-.ok {
-  color: var(--color-success);
-}
-
-.warn {
-  color: var(--color-warning);
-}
-
-.error {
-  color: var(--color-danger);
 }
