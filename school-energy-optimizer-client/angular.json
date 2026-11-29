@@ -30,6 +30,15 @@
               }
             ],
             "styles": [
+              "@fontsource/unbounded/600.css",
+              "@fontsource/unbounded/700.css",
+              "@fontsource/golos-text/400.css",
+              "@fontsource/golos-text/500.css",
+              "@fontsource/golos-text/600.css",
+              "@fontsource/golos-text/700.css",
+              "@fontsource/jetbrains-mono/400.css",
+              "@fontsource/jetbrains-mono/500.css",
+              "@fontsource/caveat/700.css",
               "src/styles.scss"
             ]
           },

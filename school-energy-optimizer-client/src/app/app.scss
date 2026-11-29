@@ -1,16 +1,25 @@
 .status {
-  padding: 2rem;
-  font-family: system-ui, sans-serif;
+  padding: 2.75rem 2rem 2rem 120px;
+
+  h1 {
+    font-size: 2.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  p {
+    margin: 0;
+    font-size: 1.125rem;
+  }
 }
 
 .ok {
-  color: #15803d;
+  color: var(--color-success);
 }
 
 .warn {
-  color: #b45309;
+  color: var(--color-warning);
 }
 
 .error {
-  color: #b91c1c;
+  color: var(--color-danger);
 }

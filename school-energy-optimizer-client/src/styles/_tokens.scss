@@ -1,0 +1,44 @@
+// Design tokens from the "Енерго·Дневник" design (school notebook style).
+
+:root {
+  // Colors
+  --color-primary: #0f766e;
+  --color-primary-hover: #115e59;
+  --color-primary-soft: #ccfbf1;
+  --color-primary-tint: #f0fdfa;
+
+  --color-bg: #f1f5f9;
+  --color-surface: #ffffff;
+  --color-border: #e2e8f0;
+  --color-ink: #0f172a;
+  --color-muted: #64748b;
+  --color-on-primary: #ffffff;
+
+  --color-success: #15803d;
+  --color-success-soft: #dcfce7;
+  --color-warning: #b45309;
+  --color-warning-soft: #fef3c7;
+  --color-danger: #b91c1c;
+  --color-danger-soft: #fee2e2;
+  --color-info: #1d4ed8;
+  --color-info-soft: #dbeafe;
+
+  // Notebook paper
+  --grid-size: 24px;
+  --grid-line: rgb(15 118 110 / 6%);
+  --grid-line-major: rgb(15 118 110 / 13%);
+  --margin-line: rgb(185 28 28 / 45%);
+  --margin-offset: 88px;
+
+  // Typography
+  --font-display: 'Unbounded', 'Golos Text', sans-serif;
+  --font-body: 'Golos Text', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-hand: 'Caveat', cursive;
+
+  // Shape
+  --radius: 4px;
+  --border-ink: 1.5px solid var(--color-ink);
+  --shadow-ink: 4px 4px 0 var(--color-ink);
+  --shadow-ink-small: 3px 3px 0 var(--color-ink);
+}
