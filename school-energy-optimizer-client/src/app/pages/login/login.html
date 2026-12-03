@@ -1,0 +1,55 @@
+<div class="login">
+  <section class="intro">
+    <span class="logo-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
+      </svg>
+    </span>
+    <h1>Енерго·<br />Дневник</h1>
+    <p class="lead">
+      Дневник на енергията в училището: показания по зони, разходи по тарифи и бележки
+      при необичайно потребление.
+    </p>
+  </section>
+
+  <section class="card-wrap">
+    <p class="hand note">само за персонала на училището</p>
+
+    <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <h2>Вход</h2>
+
+      @if (sessionExpired) {
+        <p class="notice" role="status">Сесията изтече. Влезте отново.</p>
+      }
+
+      <label class="field">
+        <span class="mono">Имейл</span>
+        <input type="email" formControlName="email" autocomplete="username"
+               [attr.aria-invalid]="showError('email')" />
+        @if (showError('email')) {
+          <span class="field-error">Въведете валиден имейл.</span>
+        }
+      </label>
+
+      <label class="field">
+        <span class="mono">Парола</span>
+        <input type="password" formControlName="password" autocomplete="current-password"
+               [attr.aria-invalid]="showError('password')" />
+        @if (showError('password')) {
+          <span class="field-error">Въведете парола.</span>
+        }
+      </label>
+
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+
+      <button type="submit" class="btn-primary" [disabled]="submitting()">
+        {{ submitting() ? 'Влизане…' : 'Влез в дневника →' }}
+      </button>
+
+      <p class="hint">Нямате акаунт? Обърнете се към администратора.</p>
+    </form>
+  </section>
+</div>
