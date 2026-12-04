@@ -1,0 +1,13 @@
+.card-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+
+  h2 {
+    font-size: 1.5rem;
+  }
+}
+
+.card-wrap {
+  width: 480px;
+}

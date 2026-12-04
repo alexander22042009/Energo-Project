@@ -4,6 +4,7 @@ import { authGuard, guestGuard, roleGuard } from './core/auth/auth.guards';
 import { Roles } from './core/auth/roles';
 import { Shell } from './layout/shell/shell';
 import { Dashboard } from './pages/dashboard/dashboard';
+import { Join } from './pages/join/join';
 import { Login } from './pages/login/login';
 import { PlaceholderPage } from './pages/placeholder/placeholder-page';
 
@@ -19,6 +20,12 @@ export const routes: Routes = [
     path: 'login',
     component: Login,
     title: 'Вход · Енерго·Дневник',
+    canActivate: [guestGuard],
+  },
+  {
+    path: 'join',
+    component: Join,
+    title: 'Заявка за присъединяване · Енерго·Дневник',
     canActivate: [guestGuard],
   },
   {

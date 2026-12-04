@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
-import { AuthUser, LoginResponse, StoredSession } from './auth.models';
+import { AuthUser, JoinRequest, LoginResponse, StoredSession } from './auth.models';
 
 export const SESSION_STORAGE_KEY = 'energo.session';
 
@@ -40,6 +40,13 @@ export class AuthService {
         return response.user;
       })
     );
+  }
+
+  /** Sends a request to join; the account works only after an administrator approves it. */
+  requestToJoin(request: JoinRequest): Observable<string> {
+    return this.http
+      .post<{ message: string }>('/api/auth/register', request)
+      .pipe(map((response) => response.message));
   }
 
   logout(): void {
