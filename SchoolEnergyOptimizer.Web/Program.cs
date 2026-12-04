@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using SchoolEnergyOptimizer.Services.Core;
+using SchoolEnergyOptimizer.Services.Core.Interfaces;
 using SchoolEnergyOptimizer.Services.Core.Models;
 using SchoolEnergyOptimizer.Services.Core.Services;
 
@@ -82,6 +83,11 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    await scope.ServiceProvider.GetRequiredService<IAdministratorSeeder>().SeedAsync();
+}
 
 if (app.Environment.IsDevelopment())
 {

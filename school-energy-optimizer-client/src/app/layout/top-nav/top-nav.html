@@ -10,7 +10,7 @@
   </a>
 
   <nav class="tabs" aria-label="Основна навигация">
-    @for (tab of tabs; track tab.path) {
+    @for (tab of tabs(); track tab.path) {
       <a class="tab" [routerLink]="tab.path" routerLinkActive="active" ariaCurrentWhenActive="page">
         <span class="tab-number">{{ tab.number }}</span>
         <span class="tab-label">{{ tab.label }}</span>

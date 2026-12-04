@@ -2,28 +2,24 @@ import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { ROLE_LABELS, Role, Roles } from '../../core/auth/roles';
 
 export interface NavTab {
   number: string;
   label: string;
   path: string;
+  /** Roles that may open the tab; empty means every signed-in user. */
+  roles: readonly Role[];
 }
 
 export const NAV_TABS: readonly NavTab[] = [
-  { number: '01', label: 'Табло', path: '/dashboard' },
-  { number: '02', label: 'Показания', path: '/readings' },
-  { number: '03', label: 'Предупреждения', path: '/alerts' },
-  { number: '04', label: 'Сгради', path: '/buildings' },
-  { number: '05', label: 'Тарифи', path: '/tariffs' },
-  { number: '06', label: 'Потребители', path: '/users' },
+  { number: '01', label: 'Табло', path: '/dashboard', roles: [] },
+  { number: '02', label: 'Показания', path: '/readings', roles: [] },
+  { number: '03', label: 'Предупреждения', path: '/alerts', roles: [] },
+  { number: '04', label: 'Сгради', path: '/buildings', roles: [] },
+  { number: '05', label: 'Тарифи', path: '/tariffs', roles: [Roles.Administrator, Roles.Director] },
+  { number: '06', label: 'Потребители', path: '/users', roles: [Roles.Administrator] },
 ];
-
-const ROLE_LABELS: Record<string, string> = {
-  Administrator: 'Администратор',
-  Director: 'Ръководител',
-  Analyst: 'Анализатор',
-  Operator: 'Оператор',
-};
 
 @Component({
   selector: 'app-top-nav',
@@ -35,8 +31,12 @@ export class TopNav {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
-  protected readonly tabs = NAV_TABS;
   protected readonly user = this.auth.user;
+
+  protected readonly tabs = computed(() => {
+    const roles = this.user()?.roles ?? [];
+    return NAV_TABS.filter((tab) => tab.roles.length === 0 || tab.roles.some((r) => roles.includes(r)));
+  });
 
   protected readonly initials = computed(() =>
     (this.user()?.fullName ?? '')
@@ -48,7 +48,7 @@ export class TopNav {
   );
 
   protected readonly roleLabel = computed(() => {
-    const role = this.user()?.roles[0];
+    const role = this.user()?.roles[0] as Role | undefined;
     return role ? (ROLE_LABELS[role] ?? role) : '';
   });
 

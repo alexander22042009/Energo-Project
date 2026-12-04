@@ -42,6 +42,9 @@ public static class DependencyInjection
         services.AddScoped<ITokenService, JwtTokenService>();
         services.AddScoped<IAuthService, AuthService>();
 
+        services.Configure<AdministratorSeedOptions>(configuration.GetSection(AdministratorSeedOptions.SectionName));
+        services.AddScoped<IAdministratorSeeder, AdministratorSeeder>();
+
         return services;
     }
 }

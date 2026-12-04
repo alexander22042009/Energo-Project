@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
 
+import { authGuard, guestGuard, roleGuard } from './core/auth/auth.guards';
+import { Roles } from './core/auth/roles';
 import { Shell } from './layout/shell/shell';
 import { Dashboard } from './pages/dashboard/dashboard';
 import { Login } from './pages/login/login';
@@ -13,18 +15,30 @@ const placeholder = (path: string, number: string, title: string) => ({
 });
 
 export const routes: Routes = [
-  { path: 'login', component: Login, title: 'Вход · Енерго·Дневник' },
+  {
+    path: 'login',
+    component: Login,
+    title: 'Вход · Енерго·Дневник',
+    canActivate: [guestGuard],
+  },
   {
     path: '',
     component: Shell,
+    canActivate: [authGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       { path: 'dashboard', component: Dashboard, title: 'Табло · Енерго·Дневник' },
       placeholder('readings', '02', 'Показания'),
       placeholder('alerts', '03', 'Предупреждения'),
       placeholder('buildings', '04', 'Сгради'),
-      placeholder('tariffs', '05', 'Тарифи'),
-      placeholder('users', '06', 'Потребители'),
+      {
+        ...placeholder('tariffs', '05', 'Тарифи'),
+        canActivate: [roleGuard(Roles.Administrator, Roles.Director)],
+      },
+      {
+        ...placeholder('users', '06', 'Потребители'),
+        canActivate: [roleGuard(Roles.Administrator)],
+      },
     ],
   },
   { path: '**', redirectTo: 'dashboard' },
