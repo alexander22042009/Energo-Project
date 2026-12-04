@@ -9,7 +9,9 @@ public record LoginResult(AccessToken AccessToken, AuthenticatedUser User);
 public enum LoginFailure
 {
     InvalidCredentials,
-    LockedOut
+    LockedOut,
+    PendingApproval,
+    Rejected
 }
 
 public record LoginOutcome(LoginResult? Result, LoginFailure? Failure)
@@ -19,4 +21,18 @@ public record LoginOutcome(LoginResult? Result, LoginFailure? Failure)
     public static LoginOutcome Success(LoginResult result) => new(result, null);
 
     public static LoginOutcome Fail(LoginFailure failure) => new(null, failure);
+}
+
+public record RegistrationRequest(
+    string FirstName,
+    string LastName,
+    string Email,
+    string Password,
+    string RequestedRole);
+
+public record RegistrationOutcome(bool Succeeded, IReadOnlyList<string> Errors)
+{
+    public static RegistrationOutcome Success() => new(true, []);
+
+    public static RegistrationOutcome Fail(params string[] errors) => new(false, errors);
 }

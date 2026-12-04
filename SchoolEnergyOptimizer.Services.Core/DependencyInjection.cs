@@ -25,6 +25,21 @@ public static class DependencyInjection
         services.AddDbContext<ApplicationDbContext>(options =>
             options.UseSqlServer(connectionString));
 
+        services.AddSchoolEnergyOptimizerIdentity();
+
+        services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
+        services.Configure<AdministratorSeedOptions>(configuration.GetSection(AdministratorSeedOptions.SectionName));
+        services.AddScoped<IAdministratorSeeder, AdministratorSeeder>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Identity with the project's password and lockout rules, plus the account services.
+    /// Expects ApplicationDbContext to be registered already.
+    /// </summary>
+    public static IServiceCollection AddSchoolEnergyOptimizerIdentity(this IServiceCollection services)
+    {
         services
             .AddIdentityCore<ApplicationUser>(options =>
             {
@@ -35,15 +50,12 @@ public static class DependencyInjection
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
             })
             .AddRoles<ApplicationRole>()
+            .AddErrorDescriber<BulgarianIdentityErrorDescriber>()
             .AddEntityFrameworkStores<ApplicationDbContext>();
 
-        services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<ITokenService, JwtTokenService>();
         services.AddScoped<IAuthService, AuthService>();
-
-        services.Configure<AdministratorSeedOptions>(configuration.GetSection(AdministratorSeedOptions.SectionName));
-        services.AddScoped<IAdministratorSeeder, AdministratorSeeder>();
 
         return services;
     }

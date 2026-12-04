@@ -1,7 +1,9 @@
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using SchoolEnergyOptimizer.Data;
 using SchoolEnergyOptimizer.Services.Core;
 using SchoolEnergyOptimizer.Services.Core.Interfaces;
 using SchoolEnergyOptimizer.Services.Core.Models;
@@ -86,6 +88,8 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
+    // Brings the database up to the latest migration, so a fresh checkout runs without extra steps.
+    await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.MigrateAsync();
     await scope.ServiceProvider.GetRequiredService<IAdministratorSeeder>().SeedAsync();
 }
 

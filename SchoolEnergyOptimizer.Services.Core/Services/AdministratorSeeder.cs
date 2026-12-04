@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SchoolEnergyOptimizer.Data.Models.Entities;
+using SchoolEnergyOptimizer.Data.Models.Enums;
 using SchoolEnergyOptimizer.Services.Core.Interfaces;
 using SchoolEnergyOptimizer.Services.Core.Models;
 
@@ -54,7 +55,9 @@ public class AdministratorSeeder : IAdministratorSeeder
             EmailConfirmed = true,
             FirstName = _options.FirstName,
             LastName = _options.LastName,
-            CreatedOn = _timeProvider.GetUtcNow().UtcDateTime
+            CreatedOn = _timeProvider.GetUtcNow().UtcDateTime,
+            Status = AccountStatus.Approved,
+            ReviewedOn = _timeProvider.GetUtcNow().UtcDateTime
         };
 
         EnsureSucceeded(await _userManager.CreateAsync(administrator, _options.Password));
