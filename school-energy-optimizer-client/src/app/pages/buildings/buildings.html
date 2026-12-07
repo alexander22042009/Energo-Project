@@ -1,0 +1,124 @@
+<header class="page-head">
+  <div>
+    <span class="mono">
+      Раздел 04 · {{ buildings().length }} {{ buildings().length === 1 ? 'сграда' : 'сгради' }}
+      · {{ totalArea() | number: '1.0-1' }} m²
+    </span>
+    <h1>Сгради</h1>
+  </div>
+  @if (canEdit() && mode().kind === 'closed') {
+    <button type="button" class="btn-primary" (click)="openCreate()">+ Нова сграда</button>
+  }
+</header>
+
+@if (notice()) {
+  <p class="notice" role="status">{{ notice() }}</p>
+}
+
+<div class="layout" [class.with-form]="mode().kind !== 'closed'">
+  <section class="sheet" aria-label="Списък със сгради">
+    @if (loading()) {
+      <p class="muted">Зареждане…</p>
+    } @else if (loadError()) {
+      <p class="error">{{ loadError() }}</p>
+      <button type="button" class="btn-secondary retry" (click)="load()">Опитай отново</button>
+    } @else if (buildings().length === 0) {
+      <div class="empty">
+        <p class="hand">още няма сгради…</p>
+        <p class="muted">
+          @if (canEdit()) {
+            Добавете първата сграда на училището с бутона „+ Нова сграда“.
+          } @else {
+            Администраторът още не е добавил сгради.
+          }
+        </p>
+      </div>
+    } @else {
+      <table class="ledger">
+        <thead>
+          <tr>
+            <th scope="col">Име</th>
+            <th scope="col">Адрес</th>
+            <th scope="col" class="num">Площ, m²</th>
+            <th scope="col" class="num">Зони</th>
+            @if (canEdit()) {
+              <th scope="col"><span class="visually-hidden">Действия</span></th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (building of buildings(); track building.id) {
+            <tr [class.selected]="mode().kind === 'edit' && $any(mode()).building.id === building.id">
+              <td>
+                <span class="name">{{ building.name }}</span>
+                @if (building.description) {
+                  <span class="description">{{ building.description }}</span>
+                }
+              </td>
+              <td>{{ building.address }}</td>
+              <td class="num mono-value">{{ building.totalAreaSqM | number: '1.0-2' }}</td>
+              <td class="num mono-value">{{ building.zoneCount }}</td>
+              @if (canEdit()) {
+                <td class="actions">
+                  <button type="button" class="link" (click)="openEdit(building)">Редактирай</button>
+                  <button type="button" class="link danger" (click)="remove(building)">Изтрий</button>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+
+  @if (mode().kind !== 'closed') {
+    <form class="sheet form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <h2>{{ mode().kind === 'edit' ? 'Редакция на сграда' : 'Нова сграда' }}</h2>
+
+      <label class="field">
+        <span class="mono">Име</span>
+        <input type="text" formControlName="name" [attr.aria-invalid]="showError('name')" />
+        @if (showError('name')) {
+          <span class="field-error">Въведете име на сградата.</span>
+        }
+      </label>
+
+      <label class="field">
+        <span class="mono">Адрес</span>
+        <input type="text" formControlName="address" [attr.aria-invalid]="showError('address')" />
+        @if (showError('address')) {
+          <span class="field-error">Въведете адрес.</span>
+        }
+      </label>
+
+      <label class="field">
+        <span class="mono">Обща площ, m²</span>
+        <input type="number" min="0" step="0.01" formControlName="totalAreaSqM"
+               [attr.aria-invalid]="showError('totalAreaSqM')" />
+        @if (showError('totalAreaSqM')) {
+          <span class="field-error">Площта трябва да е между 0 и 1 000 000 m².</span>
+        }
+      </label>
+
+      <label class="field">
+        <span class="mono">Описание (по желание)</span>
+        <textarea rows="3" formControlName="description"></textarea>
+      </label>
+
+      @if (formErrors().length) {
+        <ul class="error-list" role="alert">
+          @for (error of formErrors(); track error) {
+            <li>{{ error }}</li>
+          }
+        </ul>
+      }
+
+      <div class="form-actions">
+        <button type="button" class="btn-secondary" (click)="closeForm()">Откажи</button>
+        <button type="submit" class="btn-primary" [disabled]="saving()">
+          {{ saving() ? 'Записване…' : 'Запази' }}
+        </button>
+      </div>
+    </form>
+  }
+</div>
