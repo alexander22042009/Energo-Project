@@ -31,6 +31,8 @@ public static class DependencyInjection
         services.Configure<AdministratorSeedOptions>(configuration.GetSection(AdministratorSeedOptions.SectionName));
         services.AddScoped<IAdministratorSeeder, AdministratorSeeder>();
 
+        services.AddScoped<IBuildingService, BuildingService>();
+
         return services;
     }
 
