@@ -32,6 +32,7 @@ public static class DependencyInjection
         services.AddScoped<IAdministratorSeeder, AdministratorSeeder>();
 
         services.AddScoped<IBuildingService, BuildingService>();
+        services.AddScoped<IZoneService, ZoneService>();
 
         return services;
     }

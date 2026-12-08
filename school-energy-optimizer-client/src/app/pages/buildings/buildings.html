@@ -50,14 +50,16 @@
           @for (building of buildings(); track building.id) {
             <tr [class.selected]="mode().kind === 'edit' && $any(mode()).building.id === building.id">
               <td>
-                <span class="name">{{ building.name }}</span>
+                <a class="name" [routerLink]="[building.id, 'zones']">{{ building.name }}</a>
                 @if (building.description) {
                   <span class="description">{{ building.description }}</span>
                 }
               </td>
               <td>{{ building.address }}</td>
               <td class="num mono-value">{{ building.totalAreaSqM | number: '1.0-2' }}</td>
-              <td class="num mono-value">{{ building.zoneCount }}</td>
+              <td class="num mono-value">
+                <a [routerLink]="[building.id, 'zones']" [attr.aria-label]="'Зони в ' + building.name">{{ building.zoneCount }} →</a>
+              </td>
               @if (canEdit()) {
                 <td class="actions">
                   <button type="button" class="link" (click)="openEdit(building)">Редактирай</button>

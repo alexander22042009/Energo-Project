@@ -4,6 +4,7 @@ import { authGuard, guestGuard, roleGuard } from './core/auth/auth.guards';
 import { Roles } from './core/auth/roles';
 import { Shell } from './layout/shell/shell';
 import { Buildings } from './pages/buildings/buildings';
+import { Zones } from './pages/zones/zones';
 import { Dashboard } from './pages/dashboard/dashboard';
 import { Join } from './pages/join/join';
 import { Login } from './pages/login/login';
@@ -39,6 +40,7 @@ export const routes: Routes = [
       placeholder('readings', '02', 'Показания'),
       placeholder('alerts', '03', 'Предупреждения'),
       { path: 'buildings', component: Buildings, title: 'Сгради · Енерго·Дневник' },
+      { path: 'buildings/:buildingId/zones', component: Zones, title: 'Зони · Енерго·Дневник' },
       {
         ...placeholder('tariffs', '05', 'Тарифи'),
         canActivate: [roleGuard(Roles.Administrator, Roles.Director)],

@@ -1,19 +1,20 @@
 import { DecimalPipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { Roles } from '../../core/auth/roles';
 import { Building, BuildingInput, BuildingsService } from '../../core/buildings/buildings.service';
+import { describeSaveErrors } from '../../core/http-errors';
 
 type FormMode = { kind: 'closed' } | { kind: 'create' } | { kind: 'edit'; building: Building };
 
 @Component({
   selector: 'app-buildings',
-  imports: [ReactiveFormsModule, DecimalPipe],
+  imports: [ReactiveFormsModule, DecimalPipe, RouterLink],
   templateUrl: './buildings.html',
-  styleUrl: './buildings.scss',
+  host: { class: 'data-page' },
 })
 export class Buildings implements OnInit {
   private readonly service = inject(BuildingsService);
@@ -119,7 +120,7 @@ export class Buildings implements OnInit {
       },
       error: (err: unknown) => {
         this.saving.set(false);
-        this.formErrors.set(this.describeErrors(err));
+        this.formErrors.set(describeSaveErrors(err));
       },
     });
   }
@@ -136,27 +137,8 @@ export class Buildings implements OnInit {
         this.notice.set('Сградата е изтрита.');
       },
       error: (err: unknown) => {
-        this.notice.set(this.describeErrors(err)[0]);
+        this.notice.set(describeSaveErrors(err)[0]);
       },
     });
-  }
-
-  private describeErrors(err: unknown): string[] {
-    if (err instanceof HttpErrorResponse) {
-      if (err.status === 0 || err.status >= 500) {
-        return ['Няма връзка със сървъра. Опитайте отново след малко.'];
-      }
-      if (err.status === 403) {
-        return ['Нямате права за тази промяна.'];
-      }
-      const body = err.error as { detail?: string; errors?: Record<string, string[]> } | null;
-      if (body?.errors) {
-        return [...new Set(Object.values(body.errors).flat())];
-      }
-      if (body?.detail) {
-        return [body.detail];
-      }
-    }
-    return ['Промяната не беше записана. Опитайте отново.'];
   }
 }

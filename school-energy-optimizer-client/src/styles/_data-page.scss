@@ -1,0 +1,192 @@
+// Shared look of the list pages (buildings, zones, ...): a ledger table on paper and a side form.
+// Everything is scoped under .data-page, which each page sets on its host element.
+.data-page {
+  display: block;
+
+  .page-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 28px;
+
+    h1 {
+      font-size: 2.5rem;
+      margin-top: 0.5rem;
+    }
+  }
+
+  .notice {
+    margin: 0 0 20px;
+    padding: 10px 14px;
+    border: 1px solid var(--color-primary);
+    border-radius: 2px;
+    background: var(--color-primary-tint);
+    color: var(--color-primary-hover);
+    font-size: 0.875rem;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 32px;
+    align-items: start;
+
+    &.with-form {
+      grid-template-columns: minmax(0, 1fr) 380px;
+    }
+  }
+
+  .sheet {
+    padding: 24px 28px 28px;
+    background: var(--color-surface);
+    border: var(--border-ink);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-ink);
+  }
+
+  .ledger {
+    width: 100%;
+    border-collapse: collapse;
+
+    th {
+      padding: 0 12px 12px;
+      font: 500 11px var(--font-mono);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      text-align: left;
+      color: var(--color-muted);
+      border-bottom: var(--border-ink);
+    }
+
+    td {
+      padding: 14px 12px;
+      vertical-align: top;
+      border-bottom: 1px dashed rgb(15 23 42 / 35%);
+    }
+
+    tr.selected td {
+      background: var(--color-primary-tint);
+    }
+
+    .num {
+      text-align: right;
+    }
+  }
+
+  .name {
+    display: block;
+    font-weight: 600;
+  }
+
+  a.name {
+    color: var(--color-ink);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--color-primary);
+      text-decoration: underline;
+    }
+  }
+
+  .crumb {
+    display: block;
+    width: fit-content;
+    margin-bottom: 10px;
+    font: 600 0.8125rem var(--font-body);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .description {
+    display: block;
+    margin-top: 2px;
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+  }
+
+  .mono-value {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+  }
+
+  .actions {
+    white-space: nowrap;
+    text-align: right;
+  }
+
+  .link {
+    padding: 0;
+    margin-left: 14px;
+    border: 0;
+    background: none;
+    color: var(--color-primary);
+    font: 600 0.8125rem var(--font-body);
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 2px;
+    }
+
+    &.danger {
+      color: var(--color-danger);
+    }
+  }
+
+  .empty {
+    padding: 24px 0;
+
+    .hand {
+      margin: 0 0 6px;
+      font-size: 1.75rem;
+    }
+  }
+
+  .muted {
+    margin: 0;
+    color: var(--color-muted);
+  }
+
+  .retry {
+    margin-top: 12px;
+    display: inline-block;
+  }
+
+  .form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+
+    h2 {
+      font-size: 1.25rem;
+    }
+  }
+
+  .form-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  @media (max-width: 1100px) {
+    .layout.with-form {
+      grid-template-columns: 1fr;
+    }
+  }
+}

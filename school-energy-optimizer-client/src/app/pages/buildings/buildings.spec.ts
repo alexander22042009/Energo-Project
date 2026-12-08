@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { SESSION_STORAGE_KEY } from '../../core/auth/auth.service';
 import { Building } from '../../core/buildings/buildings.service';
@@ -32,7 +33,7 @@ describe('Buildings', () => {
   async function render(list: Building[]) {
     await TestBed.configureTestingModule({
       imports: [Buildings],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
     const fixture = TestBed.createComponent(Buildings);
     fixture.detectChanges();

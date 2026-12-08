@@ -1,0 +1,129 @@
+<header class="page-head">
+  <div>
+    <a class="crumb" routerLink="/buildings">← Всички сгради</a>
+    <span class="mono">
+      Раздел 04 · {{ building()?.name ?? 'Сграда' }} · {{ zones().length }}
+      {{ zones().length === 1 ? 'зона' : 'зони' }} · {{ totalArea() | number: '1.0-1' }} m²
+    </span>
+    <h1>Зони</h1>
+  </div>
+  @if (canEdit() && building() && mode().kind === 'closed') {
+    <button type="button" class="btn-primary" (click)="openCreate()">+ Нова зона</button>
+  }
+</header>
+
+@if (notice()) {
+  <p class="notice" role="status">{{ notice() }}</p>
+}
+
+<div class="layout" [class.with-form]="mode().kind !== 'closed'">
+  <section class="sheet" aria-label="Списък със зони">
+    @if (loading()) {
+      <p class="muted">Зареждане…</p>
+    } @else if (loadError()) {
+      <p class="error">{{ loadError() }}</p>
+      <button type="button" class="btn-secondary retry" (click)="load()">Опитай отново</button>
+    } @else if (zones().length === 0) {
+      <div class="empty">
+        <p class="hand">още няма зони…</p>
+        <p class="muted">
+          @if (canEdit()) {
+            Добавете кабинетите, залите и коридорите на сградата с бутона „+ Нова зона“.
+          } @else {
+            Администраторът още не е добавил зони в тази сграда.
+          }
+        </p>
+      </div>
+    } @else {
+      <table class="ledger">
+        <thead>
+          <tr>
+            <th scope="col">Име</th>
+            <th scope="col">Вид</th>
+            <th scope="col" class="num">Етаж</th>
+            <th scope="col" class="num">Площ, m²</th>
+            <th scope="col" class="num">Точки</th>
+            @if (canEdit()) {
+              <th scope="col"><span class="visually-hidden">Действия</span></th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (zone of zones(); track zone.id) {
+            <tr [class.selected]="isEditing(zone)">
+              <td><span class="name">{{ zone.name }}</span></td>
+              <td>{{ typeLabels[zone.zoneType] }}</td>
+              <td class="num mono-value">{{ zone.floor }}</td>
+              <td class="num mono-value">{{ zone.areaSqM | number: '1.0-2' }}</td>
+              <td class="num mono-value">{{ zone.meterPointCount }}</td>
+              @if (canEdit()) {
+                <td class="actions">
+                  <button type="button" class="link" (click)="openEdit(zone)">Редактирай</button>
+                  <button type="button" class="link danger" (click)="remove(zone)">Изтрий</button>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+
+  @if (mode().kind !== 'closed') {
+    <form class="sheet form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <h2>{{ mode().kind === 'edit' ? 'Редакция на зона' : 'Нова зона' }}</h2>
+
+      <label class="field">
+        <span class="mono">Име</span>
+        <input type="text" formControlName="name" placeholder="напр. Кабинет 204"
+               [attr.aria-invalid]="showError('name')" />
+        @if (showError('name')) {
+          <span class="field-error">Въведете име на зоната.</span>
+        }
+      </label>
+
+      <label class="field">
+        <span class="mono">Вид</span>
+        <select formControlName="zoneType">
+          @for (type of zoneTypes; track type) {
+            <option [value]="type">{{ typeLabels[type] }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="field">
+        <span class="mono">Етаж</span>
+        <input type="number" min="-5" max="100" step="1" formControlName="floor"
+               [attr.aria-invalid]="showError('floor')" />
+        <span class="field-help">0 е партерът, -1 е сутеренът.</span>
+        @if (showError('floor')) {
+          <span class="field-error">Етажът трябва да е между -5 и 100.</span>
+        }
+      </label>
+
+      <label class="field">
+        <span class="mono">Площ, m²</span>
+        <input type="number" min="0" step="0.01" formControlName="areaSqM"
+               [attr.aria-invalid]="showError('areaSqM')" />
+        @if (showError('areaSqM')) {
+          <span class="field-error">Площта трябва да е между 0 и 100 000 m².</span>
+        }
+      </label>
+
+      @if (formErrors().length) {
+        <ul class="error-list" role="alert">
+          @for (error of formErrors(); track error) {
+            <li>{{ error }}</li>
+          }
+        </ul>
+      }
+
+      <div class="form-actions">
+        <button type="button" class="btn-secondary" (click)="closeForm()">Откажи</button>
+        <button type="submit" class="btn-primary" [disabled]="saving()">
+          {{ saving() ? 'Записване…' : 'Запази' }}
+        </button>
+      </div>
+    </form>
+  }
+</div>
