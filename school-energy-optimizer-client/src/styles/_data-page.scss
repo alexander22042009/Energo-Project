@@ -108,6 +108,38 @@
     font-size: 0.8125rem;
   }
 
+  .tag {
+    display: inline-block;
+    padding: 1px 8px;
+    border: 1px solid var(--color-primary);
+    border-radius: 2px;
+    background: var(--color-primary-tint);
+    color: var(--color-primary-hover);
+    font: 500 11px var(--font-mono);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+
+    &.off {
+      border-color: var(--color-muted);
+      background: transparent;
+      color: var(--color-muted);
+    }
+  }
+
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.875rem;
+    cursor: pointer;
+
+    input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--color-primary);
+    }
+  }
+
   .mono-value {
     font-family: var(--font-mono);
     font-size: 0.875rem;

@@ -49,6 +49,10 @@ export interface ZoneInput {
 export class ZonesService {
   private readonly http = inject(HttpClient);
 
+  getById(id: string): Observable<Zone> {
+    return this.http.get<Zone>(`/api/zones/${id}`);
+  }
+
   getByBuilding(buildingId: string): Observable<Zone[]> {
     return this.http.get<Zone[]>(`/api/buildings/${buildingId}/zones`);
   }

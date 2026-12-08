@@ -1,0 +1,133 @@
+<header class="page-head">
+  <div>
+    @if (zone(); as z) {
+      <a class="crumb" [routerLink]="['/buildings', z.buildingId, 'zones']">← Зони в {{ buildingName() }}</a>
+    } @else {
+      <a class="crumb" routerLink="/buildings">← Всички сгради</a>
+    }
+    <span class="mono">
+      Раздел 04 · {{ zone()?.name ?? 'Зона' }} · {{ meterPoints().length }}
+      {{ meterPoints().length === 1 ? 'точка' : 'точки' }} · {{ activeCount() }} активни
+    </span>
+    <h1>Измервателни точки</h1>
+  </div>
+  @if (canEdit() && zone() && mode().kind === 'closed') {
+    <button type="button" class="btn-primary" (click)="openCreate()">+ Нова точка</button>
+  }
+</header>
+
+@if (notice()) {
+  <p class="notice" role="status">{{ notice() }}</p>
+}
+
+<div class="layout" [class.with-form]="mode().kind !== 'closed'">
+  <section class="sheet" aria-label="Списък с измервателни точки">
+    @if (loading()) {
+      <p class="muted">Зареждане…</p>
+    } @else if (loadError()) {
+      <p class="error">{{ loadError() }}</p>
+      <button type="button" class="btn-secondary retry" (click)="load()">Опитай отново</button>
+    } @else if (meterPoints().length === 0) {
+      <div class="empty">
+        <p class="hand">още няма точки…</p>
+        <p class="muted">
+          @if (canEdit()) {
+            Добавете електромерите, топломерите и водомерите в зоната с бутона „+ Нова точка“.
+          } @else {
+            Администраторът още не е добавил измервателни точки в тази зона.
+          }
+        </p>
+      </div>
+    } @else {
+      <table class="ledger">
+        <thead>
+          <tr>
+            <th scope="col">Име</th>
+            <th scope="col">Сериен №</th>
+            <th scope="col">Енергия</th>
+            <th scope="col">Състояние</th>
+            <th scope="col" class="num">Показания</th>
+            @if (canEdit()) {
+              <th scope="col"><span class="visually-hidden">Действия</span></th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (meterPoint of meterPoints(); track meterPoint.id) {
+            <tr [class.selected]="isEditing(meterPoint)">
+              <td><span class="name">{{ meterPoint.name }}</span></td>
+              <td class="mono-value">{{ meterPoint.serialNumber }}</td>
+              <td>{{ energyLabels[meterPoint.energyType] }}</td>
+              <td>
+                <span class="tag" [class.off]="!meterPoint.isActive">
+                  {{ meterPoint.isActive ? 'активна' : 'неактивна' }}
+                </span>
+              </td>
+              <td class="num mono-value">{{ meterPoint.readingCount }}</td>
+              @if (canEdit()) {
+                <td class="actions">
+                  <button type="button" class="link" (click)="openEdit(meterPoint)">Редактирай</button>
+                  <button type="button" class="link danger" (click)="remove(meterPoint)">Изтрий</button>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+
+  @if (mode().kind !== 'closed') {
+    <form class="sheet form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <h2>{{ mode().kind === 'edit' ? 'Редакция на точка' : 'Нова точка' }}</h2>
+
+      <label class="field">
+        <span class="mono">Име</span>
+        <input type="text" formControlName="name" placeholder="напр. Електромер – табло 2"
+               [attr.aria-invalid]="showError('name')" />
+        @if (showError('name')) {
+          <span class="field-error">Въведете име на точката.</span>
+        }
+      </label>
+
+      <label class="field">
+        <span class="mono">Сериен номер</span>
+        <input type="text" formControlName="serialNumber" placeholder="напр. EM-2041"
+               [attr.aria-invalid]="showError('serialNumber')" />
+        <span class="field-help">Номерът от табелката на уреда. Трябва да е уникален.</span>
+        @if (showError('serialNumber')) {
+          <span class="field-error">Въведете сериен номер.</span>
+        }
+      </label>
+
+      <label class="field">
+        <span class="mono">Вид енергия</span>
+        <select formControlName="energyType">
+          @for (type of energyTypes; track type) {
+            <option [value]="type">{{ energyLabels[type] }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="check">
+        <input type="checkbox" formControlName="isActive" />
+        <span>Активна – по нея се въвеждат показания</span>
+      </label>
+
+      @if (formErrors().length) {
+        <ul class="error-list" role="alert">
+          @for (error of formErrors(); track error) {
+            <li>{{ error }}</li>
+          }
+        </ul>
+      }
+
+      <div class="form-actions">
+        <button type="button" class="btn-secondary" (click)="closeForm()">Откажи</button>
+        <button type="submit" class="btn-primary" [disabled]="saving()">
+          {{ saving() ? 'Записване…' : 'Запази' }}
+        </button>
+      </div>
+    </form>
+  }
+</div>

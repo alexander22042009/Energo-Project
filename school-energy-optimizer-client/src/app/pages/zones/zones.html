@@ -51,11 +51,13 @@
         <tbody>
           @for (zone of zones(); track zone.id) {
             <tr [class.selected]="isEditing(zone)">
-              <td><span class="name">{{ zone.name }}</span></td>
+              <td><a class="name" [routerLink]="['/zones', zone.id, 'meter-points']">{{ zone.name }}</a></td>
               <td>{{ typeLabels[zone.zoneType] }}</td>
               <td class="num mono-value">{{ zone.floor }}</td>
               <td class="num mono-value">{{ zone.areaSqM | number: '1.0-2' }}</td>
-              <td class="num mono-value">{{ zone.meterPointCount }}</td>
+              <td class="num mono-value">
+                <a [routerLink]="['/zones', zone.id, 'meter-points']" [attr.aria-label]="'Точки в ' + zone.name">{{ zone.meterPointCount }} →</a>
+              </td>
               @if (canEdit()) {
                 <td class="actions">
                   <button type="button" class="link" (click)="openEdit(zone)">Редактирай</button>

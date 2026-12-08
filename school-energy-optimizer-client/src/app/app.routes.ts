@@ -4,11 +4,12 @@ import { authGuard, guestGuard, roleGuard } from './core/auth/auth.guards';
 import { Roles } from './core/auth/roles';
 import { Shell } from './layout/shell/shell';
 import { Buildings } from './pages/buildings/buildings';
-import { Zones } from './pages/zones/zones';
 import { Dashboard } from './pages/dashboard/dashboard';
 import { Join } from './pages/join/join';
 import { Login } from './pages/login/login';
+import { MeterPoints } from './pages/meter-points/meter-points';
 import { PlaceholderPage } from './pages/placeholder/placeholder-page';
+import { Zones } from './pages/zones/zones';
 
 const placeholder = (path: string, number: string, title: string) => ({
   path,
@@ -41,6 +42,7 @@ export const routes: Routes = [
       placeholder('alerts', '03', 'Предупреждения'),
       { path: 'buildings', component: Buildings, title: 'Сгради · Енерго·Дневник' },
       { path: 'buildings/:buildingId/zones', component: Zones, title: 'Зони · Енерго·Дневник' },
+      { path: 'zones/:zoneId/meter-points', component: MeterPoints, title: 'Измервателни точки · Енерго·Дневник' },
       {
         ...placeholder('tariffs', '05', 'Тарифи'),
         canActivate: [roleGuard(Roles.Administrator, Roles.Director)],
