@@ -1,0 +1,160 @@
+<header class="page-head">
+  <div>
+    <span class="mono">
+      Раздел 02 · {{ readings().length }} {{ readings().length === 1 ? 'показание' : 'показания' }}
+      · {{ totalCost() | number: '1.2-2' }} €
+    </span>
+    <h1>Показания</h1>
+  </div>
+  @if (canEnter() && !formOpen()) {
+    <button type="button" class="btn-primary" (click)="openForm()">+ Ново показание</button>
+  }
+</header>
+
+@if (notice()) {
+  <p class="notice" role="status">{{ notice() }}</p>
+}
+
+<form class="filters" [formGroup]="filter" (ngSubmit)="load()" aria-label="Филтър">
+  <label class="field">
+    <span class="mono">Точка</span>
+    <select formControlName="meterPointId">
+      <option value="">Всички точки</option>
+      @for (point of meterPoints(); track point.id) {
+        <option [value]="point.id">{{ point.name }} · {{ point.zoneName }}</option>
+      }
+    </select>
+  </label>
+  <label class="field">
+    <span class="mono">От</span>
+    <input type="date" formControlName="from" />
+  </label>
+  <label class="field">
+    <span class="mono">До</span>
+    <input type="date" formControlName="to" />
+  </label>
+  <div class="filter-actions">
+    <button type="submit" class="btn-secondary">Филтрирай</button>
+    @if (hasFilter) {
+      <button type="button" class="link" (click)="clearFilter()">Изчисти</button>
+    }
+  </div>
+</form>
+
+<div class="layout" [class.with-form]="formOpen()">
+  <section class="sheet" aria-label="Списък с показания">
+    @if (loading()) {
+      <p class="muted">Зареждане…</p>
+    } @else if (loadError()) {
+      <p class="error">{{ loadError() }}</p>
+      <button type="button" class="btn-secondary retry" (click)="load()">Опитай отново</button>
+    } @else if (readings().length === 0) {
+      <div class="empty">
+        <p class="hand">{{ hasFilter ? 'нищо за този филтър…' : 'още няма показания…' }}</p>
+        <p class="muted">
+          @if (hasFilter) {
+            Променете точката или периода, или изчистете филтъра.
+          } @else if (canEnter()) {
+            Въведете първото показание с бутона „+ Ново показание“.
+          } @else {
+            Операторът още не е въвел показания.
+          }
+        </p>
+      </div>
+    } @else {
+      <table class="ledger">
+        <thead>
+          <tr>
+            <th scope="col">Дата и час</th>
+            <th scope="col">Точка</th>
+            <th scope="col" class="num">Стойност</th>
+            <th scope="col">Тарифа</th>
+            <th scope="col" class="num">Цена</th>
+            <th scope="col">Въвел</th>
+            @if (canDelete()) {
+              <th scope="col"><span class="visually-hidden">Действия</span></th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (reading of readings(); track reading.id) {
+            <tr>
+              <td class="mono-value">{{ reading.timestamp | date: 'dd.MM.yyyy HH:mm' }}</td>
+              <td>
+                <span class="name">{{ reading.meterPointName }}</span>
+                <span class="sub">{{ reading.zoneName }} · {{ energyLabels[reading.energyType] }}</span>
+              </td>
+              <td class="num mono-value">{{ reading.value | number: '1.0-4' }} {{ units[reading.energyType] }}</td>
+              <td>
+                {{ reading.tariffName }}
+                @if (reading.isNightTariff) {
+                  <span class="tag">нощна</span>
+                }
+              </td>
+              <td class="num mono-value">{{ reading.calculatedCost | number: '1.2-2' }} €</td>
+              <td>{{ reading.recordedBy }}</td>
+              @if (canDelete()) {
+                <td class="actions">
+                  <button type="button" class="link danger" (click)="remove(reading)">Изтрий</button>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+
+  @if (formOpen()) {
+    <form class="sheet form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <h2>Ново показание</h2>
+
+      <label class="field">
+        <span class="mono">Измервателна точка</span>
+        <select formControlName="meterPointId" [attr.aria-invalid]="showError('meterPointId')">
+          <option value="" disabled>Изберете точка</option>
+          @for (point of activePoints(); track point.id) {
+            <option [value]="point.id">{{ point.name }} · {{ point.zoneName }} ({{ energyLabels[point.energyType] }})</option>
+          }
+        </select>
+        <span class="field-help">Показват се само активните точки.</span>
+        @if (showError('meterPointId')) {
+          <span class="field-error">Изберете измервателна точка.</span>
+        }
+      </label>
+
+      <label class="field">
+        <span class="mono">Дата и час</span>
+        <input type="datetime-local" formControlName="timestamp" [attr.aria-invalid]="showError('timestamp')" />
+        @if (showError('timestamp')) {
+          <span class="field-error">Въведете дата и час.</span>
+        }
+      </label>
+
+      <label class="field">
+        <span class="mono">Стойност{{ formUnit() ? ', ' + formUnit() : '' }}</span>
+        <input type="number" min="0" step="0.0001" formControlName="value" placeholder="напр. 120,5"
+               [attr.aria-invalid]="showError('value')" />
+        <span class="field-help">Изразходеното количество. Цената се изчислява автоматично по тарифата.</span>
+        @if (showError('value')) {
+          <span class="field-error">Въведете стойност между 0 и 1 000 000.</span>
+        }
+      </label>
+
+      @if (formErrors().length) {
+        <ul class="error-list" role="alert">
+          @for (error of formErrors(); track error) {
+            <li>{{ error }}</li>
+          }
+        </ul>
+      }
+
+      <div class="form-actions">
+        <button type="button" class="btn-secondary" (click)="closeForm()">Откажи</button>
+        <button type="submit" class="btn-primary" [disabled]="saving()">
+          {{ saving() ? 'Записване…' : 'Запиши' }}
+        </button>
+      </div>
+    </form>
+  }
+</div>

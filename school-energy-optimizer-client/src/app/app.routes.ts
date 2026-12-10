@@ -9,6 +9,7 @@ import { Join } from './pages/join/join';
 import { Login } from './pages/login/login';
 import { MeterPoints } from './pages/meter-points/meter-points';
 import { PlaceholderPage } from './pages/placeholder/placeholder-page';
+import { Readings } from './pages/readings/readings';
 import { Zones } from './pages/zones/zones';
 
 const placeholder = (path: string, number: string, title: string) => ({
@@ -38,7 +39,7 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       { path: 'dashboard', component: Dashboard, title: 'Табло · Енерго·Дневник' },
-      placeholder('readings', '02', 'Показания'),
+      { path: 'readings', component: Readings, title: 'Показания · Енерго·Дневник' },
       placeholder('alerts', '03', 'Предупреждения'),
       { path: 'buildings', component: Buildings, title: 'Сгради · Енерго·Дневник' },
       { path: 'buildings/:buildingId/zones', component: Zones, title: 'Зони · Енерго·Дневник' },

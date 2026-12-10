@@ -79,6 +79,35 @@
     font-weight: 600;
   }
 
+  .sub {
+    display: block;
+    margin-top: 2px;
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+  }
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 24px;
+
+    .field {
+      min-width: 160px;
+    }
+
+    .field:first-child {
+      flex: 1 1 260px;
+    }
+  }
+
+  .filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
   a.name {
     color: var(--color-ink);
     text-decoration: none;
