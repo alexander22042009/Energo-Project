@@ -10,6 +10,7 @@ import { Login } from './pages/login/login';
 import { MeterPoints } from './pages/meter-points/meter-points';
 import { PlaceholderPage } from './pages/placeholder/placeholder-page';
 import { Readings } from './pages/readings/readings';
+import { Users } from './pages/users/users';
 import { Zones } from './pages/zones/zones';
 
 const placeholder = (path: string, number: string, title: string) => ({
@@ -49,7 +50,9 @@ export const routes: Routes = [
         canActivate: [roleGuard(Roles.Administrator, Roles.Director)],
       },
       {
-        ...placeholder('users', '06', 'Потребители'),
+        path: 'users',
+        component: Users,
+        title: 'Потребители · Енерго·Дневник',
         canActivate: [roleGuard(Roles.Administrator)],
       },
     ],

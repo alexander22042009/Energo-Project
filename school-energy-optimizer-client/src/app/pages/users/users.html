@@ -1,0 +1,68 @@
+<header class="page-head">
+  <div>
+    <span class="mono">
+      Раздел 06 · {{ requests().length }} {{ requests().length === 1 ? 'чакаща заявка' : 'чакащи заявки' }}
+    </span>
+    <h1>Заявки за регистрация</h1>
+  </div>
+</header>
+
+@if (notice()) {
+  <p class="notice" role="status">{{ notice() }}</p>
+}
+
+<div class="layout">
+  <section class="sheet" aria-label="Чакащи заявки за регистрация">
+    @if (loading()) {
+      <p class="muted">Зареждане…</p>
+    } @else if (loadError()) {
+      <p class="error">{{ loadError() }}</p>
+      <button type="button" class="btn-secondary retry" (click)="load()">Опитай отново</button>
+    } @else if (requests().length === 0) {
+      <div class="empty">
+        <p class="hand">няма нови заявки…</p>
+        <p class="muted">Когато някой изпрати „Заявка за присъединяване“, тя ще се появи тук.</p>
+      </div>
+    } @else {
+      <table class="ledger">
+        <thead>
+          <tr>
+            <th scope="col">Име</th>
+            <th scope="col">Подадена</th>
+            <th scope="col">Роля</th>
+            <th scope="col"><span class="visually-hidden">Действия</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (request of requests(); track request.id) {
+            <tr>
+              <td>
+                <span class="name">{{ request.fullName }}</span>
+                <span class="description">{{ request.email }}</span>
+              </td>
+              <td class="mono-value">{{ request.createdOn | date: 'dd.MM.yyyy HH:mm' }}</td>
+              <td>
+                <label class="field role-field">
+                  <span class="visually-hidden">Роля за {{ request.fullName }}</span>
+                  <select [value]="roleFor(request)" (change)="chooseRole(request, $event)">
+                    @for (role of roles; track role) {
+                      <option [value]="role" [selected]="role === roleFor(request)">{{ roleLabels[role] }}</option>
+                    }
+                  </select>
+                </label>
+              </td>
+              <td class="actions">
+                <button type="button" class="link" [disabled]="busyId() === request.id" (click)="approve(request)">
+                  Одобри
+                </button>
+                <button type="button" class="link danger" [disabled]="busyId() === request.id" (click)="reject(request)">
+                  Отхвърли
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+</div>
