@@ -30,6 +30,8 @@ public static class DependencyInjection
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         services.Configure<AdministratorSeedOptions>(configuration.GetSection(AdministratorSeedOptions.SectionName));
         services.AddScoped<IAdministratorSeeder, AdministratorSeeder>();
+        services.Configure<DemoDataOptions>(configuration.GetSection(DemoDataOptions.SectionName));
+        services.AddScoped<IDemoDataSeeder, DemoDataSeeder>();
 
         services.AddScoped<IBuildingService, BuildingService>();
         services.AddScoped<IZoneService, ZoneService>();

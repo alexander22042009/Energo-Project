@@ -95,6 +95,8 @@ using (var scope = app.Services.CreateScope())
     // Brings the database up to the latest migration, so a fresh checkout runs without extra steps.
     await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.MigrateAsync();
     await scope.ServiceProvider.GetRequiredService<IAdministratorSeeder>().SeedAsync();
+    // Demo data only where DemoData:Enabled is on (appsettings.Development.json).
+    await scope.ServiceProvider.GetRequiredService<IDemoDataSeeder>().SeedAsync();
 }
 
 if (app.Environment.IsDevelopment())
