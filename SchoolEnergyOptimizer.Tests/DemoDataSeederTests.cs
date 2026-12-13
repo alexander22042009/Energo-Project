@@ -60,6 +60,12 @@ public sealed class DemoDataSeederTests : IDisposable
             Assert.Equal(CostCalculator.Calculate(r.Value, r.Tariff.PricePerUnit), r.CalculatedCost);
         });
         Assert.Contains(readings, r => r.Tariff.IsNightTariff);
+
+        var alerts = await _db.AnomalyAlerts.ToListAsync();
+        Assert.Equal(3, alerts.Count);
+        Assert.All(alerts, a => Assert.True(a.DeviationPercentage > 20m));
+        Assert.Equal(412, (await _db.Buildings.SingleAsync(b => b.Name == "Основна сграда")).StudentCount);
+        Assert.Contains(await _db.Zones.ToListAsync(), z => z.PlanWidth > 0 && z.Floor == 2);
     }
 
     [Fact]

@@ -10,5 +10,6 @@ public enum ZoneType
     Cafeteria = 6,
     Corridor = 7,
     Office = 8,
-    Other = 9
+    Other = 9,
+    Stairs = 10
 }

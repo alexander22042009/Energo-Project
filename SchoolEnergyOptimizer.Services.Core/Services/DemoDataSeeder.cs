@@ -10,13 +10,24 @@ using SchoolEnergyOptimizer.Services.Core.Models;
 namespace SchoolEnergyOptimizer.Services.Core.Services;
 
 /// <summary>
-/// A made-up school for demonstrations. Readings follow the school week: more on weekdays and during the day,
-/// little at night and on weekends, and one unusual weekend spike in the computer lab.
+/// A made-up school for demonstrations. Electricity is read every hour and follows the school day
+/// (two shifts, 07:30–18:30), heating and water once a day. Three unusual readings get anomaly alerts,
+/// one of them the computer lab left on overnight.
 /// </summary>
 public class DemoDataSeeder : IDemoDataSeeder
 {
     /// <summary>Same seed every time, so the demo looks the same on every machine.</summary>
     private const int RandomSeed = 2026;
+
+    /// <summary>Share of a room's peak hourly use in each hour of a school day (index = hour).</summary>
+    private static readonly decimal[] SchoolDayProfile =
+    [
+        0.08m, 0.07m, 0.07m, 0.07m, 0.08m, 0.12m, 0.33m, 0.72m, 0.93m, 1.00m, 0.97m, 0.91m,
+        0.83m, 0.76m, 0.87m, 0.93m, 0.86m, 0.74m, 0.45m, 0.20m, 0.14m, 0.10m, 0.08m, 0.08m
+    ];
+
+    /// <summary>Weekends and nights: standby only.</summary>
+    private const decimal StandbyShare = 0.08m;
 
     private readonly ApplicationDbContext _dbContext;
     private readonly DemoDataOptions _options;
@@ -54,18 +65,22 @@ public class DemoDataSeeder : IDemoDataSeeder
         }
 
         var tariffs = CreateTariffs();
-        var meterPoints = CreateSchool();
-        var readings = CreateReadings(meterPoints, tariffs, administratorId.Value);
+        var meters = CreateSchool();
+        var builder = new ReadingBuilder(tariffs, administratorId.Value, new Random(RandomSeed));
+        CreateReadings(builder, meters);
+        var alerts = CreateAlerts(builder, meters);
 
         _dbContext.Tariffs.AddRange(tariffs);
-        _dbContext.Readings.AddRange(readings);
+        _dbContext.Readings.AddRange(builder.Readings);
+        _dbContext.AnomalyAlerts.AddRange(alerts);
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation(
-            "Seeded demo data: {MeterPoints} meter points, {Tariffs} tariffs and {Readings} readings.",
-            meterPoints.Count,
+            "Seeded demo data: {MeterPoints} meter points, {Tariffs} tariffs, {Readings} readings and {Alerts} alerts.",
+            meters.Count,
             tariffs.Count,
-            readings.Count);
+            builder.Readings.Count,
+            alerts.Count);
     }
 
     private static List<Tariff> CreateTariffs() =>
@@ -90,8 +105,11 @@ public class DemoDataSeeder : IDemoDataSeeder
             IsNightTariff = night
         };
 
-    /// <summary>Two buildings with their zones and meter points. Returns the points, which reach the rest.</summary>
-    private List<MeterPoint> CreateSchool()
+    /// <summary>A meter and how much it uses: peak kWh per hour for electricity, per day for heating and water.</summary>
+    private sealed record DemoMeter(MeterPoint Point, decimal Peak);
+
+    /// <summary>Two buildings with their zones, plan and meter points.</summary>
+    private List<DemoMeter> CreateSchool()
     {
         var main = new Building
         {
@@ -99,7 +117,8 @@ public class DemoDataSeeder : IDemoDataSeeder
             Name = "Основна сграда",
             Address = "ул. „Училищна“ 1, София",
             TotalAreaSqM = 3200m,
-            Description = "Демо сграда: класни стаи, кабинети, библиотека и столова."
+            StudentCount = 412,
+            Description = "Демо сграда: класни стаи, кабинети, библиотека, столова и котелно."
         };
         var gym = new Building
         {
@@ -107,59 +126,228 @@ public class DemoDataSeeder : IDemoDataSeeder
             Name = "Физкултурен салон",
             Address = "ул. „Училищна“ 1А, София",
             TotalAreaSqM = 900m,
+            StudentCount = 412,
             Description = "Демо сграда: голяма зала и съблекални."
         };
         _dbContext.Buildings.AddRange(main, gym);
 
-        var points = new List<MeterPoint>();
-        Zone AddZone(Building building, string name, int floor, decimal area, ZoneType type)
+        var meters = new List<DemoMeter>();
+        Zone Room(Building building, string name, int floor, ZoneType type, decimal area, (int X, int Y, int W, int H)? plan = null)
         {
-            var zone = new Zone { Id = Guid.NewGuid(), BuildingId = building.Id, Name = name, Floor = floor, AreaSqM = area, ZoneType = type };
+            var zone = new Zone
+            {
+                Id = Guid.NewGuid(),
+                BuildingId = building.Id,
+                Name = name,
+                Floor = floor,
+                AreaSqM = area,
+                ZoneType = type,
+                PlanX = plan?.X,
+                PlanY = plan?.Y,
+                PlanWidth = plan?.W,
+                PlanHeight = plan?.H
+            };
             _dbContext.Zones.Add(zone);
             return zone;
         }
-        void AddPoint(Zone zone, string name, string serial, EnergyType type, bool active = true)
+        void Meter(Zone zone, string name, string serial, EnergyType type, decimal peak, bool active = true)
         {
-            var point = new MeterPoint { Id = Guid.NewGuid(), ZoneId = zone.Id, Zone = zone, Name = name, SerialNumber = serial, EnergyType = type, IsActive = active };
+            var point = new MeterPoint
+            {
+                Id = Guid.NewGuid(),
+                ZoneId = zone.Id,
+                Zone = zone,
+                Name = name,
+                SerialNumber = serial,
+                EnergyType = type,
+                IsActive = active
+            };
             _dbContext.MeterPoints.Add(point);
-            points.Add(point);
+            meters.Add(new DemoMeter(point, peak));
         }
 
-        var room101 = AddZone(main, "Кабинет 101", 1, 56m, ZoneType.Classroom);
-        var lab204 = AddZone(main, "Компютърен кабинет 204", 2, 64m, ZoneType.ComputerLab);
-        var chemistry = AddZone(main, "Химически кабинет", 3, 58m, ZoneType.Laboratory);
-        var library = AddZone(main, "Библиотека", 1, 120m, ZoneType.Library);
-        var cafeteria = AddZone(main, "Столова", 0, 180m, ZoneType.Cafeteria);
-        var office = AddZone(main, "Канцелария", 1, 40m, ZoneType.Office);
-        var basement = AddZone(main, "Котелно и мазе", -1, 90m, ZoneType.Other);
-        var hall = AddZone(gym, "Голяма зала", 0, 600m, ZoneType.Gym);
+        // Floor 2, as on the plan in the design.
+        Meter(Room(main, "Каб. 201", 2, ZoneType.Classroom, 54m, (0, 0, 12, 12)), "Електромер – каб. 201", "DEMO-EL-201", EnergyType.Electricity, 2.2m);
+        Meter(Room(main, "Каб. 202", 2, ZoneType.Classroom, 54m, (12, 0, 12, 12)), "Електромер – каб. 202", "DEMO-EL-202", EnergyType.Electricity, 2.6m);
+        Meter(Room(main, "Каб. 203", 2, ZoneType.Laboratory, 56m, (24, 0, 12, 12)), "Електромер – каб. 203", "DEMO-EL-203", EnergyType.Electricity, 3.5m);
+        Meter(Room(main, "Каб. 204", 2, ZoneType.ComputerLab, 64m, (36, 0, 15, 12)), "Електромер – компютърен кабинет", "DEMO-EL-204", EnergyType.Electricity, 8.5m);
+        Meter(Room(main, "Каб. 205", 2, ZoneType.ComputerLab, 64m, (51, 0, 15, 12)), "Електромер – каб. 205", "DEMO-EL-205", EnergyType.Electricity, 4.0m);
+        Room(main, "Коридор", 2, ZoneType.Corridor, 110m, (0, 12, 66, 6));
+        Meter(Room(main, "Админ.", 2, ZoneType.Office, 48m, (0, 18, 17, 12)), "Електромер – администрация", "DEMO-EL-206A", EnergyType.Electricity, 3.0m);
+        Room(main, "WC", 2, ZoneType.Other, 18m, (17, 18, 8, 12));
+        Room(main, "Стълби", 2, ZoneType.Stairs, 20m, (25, 18, 8, 12));
+        Meter(Room(main, "Каб. 206", 2, ZoneType.Classroom, 52m, (33, 18, 17, 12)), "Електромер – каб. 206", "DEMO-EL-206", EnergyType.Electricity, 2.3m);
+        Meter(Room(main, "Учителска", 2, ZoneType.Office, 46m, (50, 18, 16, 12)), "Електромер – учителска", "DEMO-EL-207", EnergyType.Electricity, 1.9m);
 
-        AddPoint(room101, "Електромер – кабинет 101", "DEMO-EL-101", EnergyType.Electricity);
-        AddPoint(lab204, "Електромер – компютърен кабинет", "DEMO-EL-204", EnergyType.Electricity);
-        AddPoint(chemistry, "Електромер – лаборатория", "DEMO-EL-301", EnergyType.Electricity);
-        AddPoint(library, "Електромер – библиотека", "DEMO-EL-110", EnergyType.Electricity);
-        AddPoint(cafeteria, "Електромер – кухня", "DEMO-EL-001", EnergyType.Electricity);
-        AddPoint(cafeteria, "Водомер – кухня", "DEMO-W-001", EnergyType.Water);
-        AddPoint(office, "Електромер – канцелария (стар)", "DEMO-EL-OLD", EnergyType.Electricity, active: false);
-        AddPoint(basement, "Топломер – основна сграда", "DEMO-H-001", EnergyType.Heating);
-        AddPoint(hall, "Електромер – голяма зала", "DEMO-EL-G01", EnergyType.Electricity);
-        AddPoint(hall, "Топломер – салон", "DEMO-H-G01", EnergyType.Heating);
-        AddPoint(hall, "Водомер – съблекални", "DEMO-W-G01", EnergyType.Water);
+        // Floor 1.
+        Meter(Room(main, "Каб. 101", 1, ZoneType.Classroom, 54m, (0, 0, 14, 12)), "Електромер – каб. 101", "DEMO-EL-101", EnergyType.Electricity, 2.1m);
+        Meter(Room(main, "Каб. 102", 1, ZoneType.Classroom, 54m, (14, 0, 14, 12)), "Електромер – каб. 102", "DEMO-EL-102", EnergyType.Electricity, 2.4m);
+        Meter(Room(main, "Библиотека", 1, ZoneType.Library, 120m, (28, 0, 20, 12)), "Електромер – библиотека", "DEMO-EL-110", EnergyType.Electricity, 1.8m);
+        var cafeteria = Room(main, "Столова", 1, ZoneType.Cafeteria, 180m, (48, 0, 18, 12));
+        Meter(cafeteria, "Електромер – кухня", "DEMO-EL-001", EnergyType.Electricity, 5.5m);
+        Meter(cafeteria, "Водомер – кухня", "DEMO-W-001", EnergyType.Water, 2.4m);
+        var corridor1 = Room(main, "Коридор, ет. 1", 1, ZoneType.Corridor, 120m, (0, 12, 66, 6));
+        Meter(corridor1, "Ел. табло – 1 ет.", "DEMO-EL-T1", EnergyType.Electricity, 3.2m);
+        Meter(corridor1, "Водомер – 1 ет.", "DEMO-W-T1", EnergyType.Water, 3.6m);
+        Room(main, "Фоайе", 1, ZoneType.Corridor, 70m, (0, 18, 20, 12));
+        Room(main, "WC", 1, ZoneType.Other, 18m, (20, 18, 8, 12));
+        Room(main, "Стълби", 1, ZoneType.Stairs, 20m, (28, 18, 8, 12));
+        Meter(Room(main, "Мед. кабинет", 1, ZoneType.Office, 30m, (36, 18, 14, 12)), "Електромер – мед. кабинет", "DEMO-EL-120", EnergyType.Electricity, 1.2m);
+        var office = Room(main, "Канцелария", 1, ZoneType.Office, 40m, (50, 18, 16, 12));
+        Meter(office, "Електромер – канцелария", "DEMO-EL-121", EnergyType.Electricity, 1.6m);
+        Meter(office, "Електромер – канцелария (стар)", "DEMO-EL-OLD", EnergyType.Electricity, 1.6m, active: false);
 
-        return points;
+        // Basement.
+        var boilerRoom = Room(main, "Котелно", -1, ZoneType.Other, 90m, (0, 0, 30, 18));
+        Meter(boilerRoom, "Котел – мазе", "DEMO-H-001", EnergyType.Heating, 950m);
+        Meter(boilerRoom, "Ел. табло – мазе", "DEMO-EL-B1", EnergyType.Electricity, 1.4m);
+        Room(main, "Склад", -1, ZoneType.Other, 110m, (30, 0, 36, 18));
+        Room(main, "Стълби", -1, ZoneType.Stairs, 20m, (0, 18, 8, 12));
+        Room(main, "Архив", -1, ZoneType.Other, 160m, (8, 18, 58, 12));
+
+        // The gym has no plan yet.
+        var hall = Room(gym, "Голяма зала", 0, ZoneType.Gym, 600m);
+        Meter(hall, "Електромер – голяма зала", "DEMO-EL-G01", EnergyType.Electricity, 6.0m);
+        Meter(hall, "Топломер – салон", "DEMO-H-G01", EnergyType.Heating, 380m);
+        Meter(hall, "Водомер – съблекални", "DEMO-W-G01", EnergyType.Water, 3.1m);
+
+        return meters;
     }
 
-    private List<Reading> CreateReadings(List<MeterPoint> points, List<Tariff> tariffs, Guid recordedBy)
+    private void CreateReadings(ReadingBuilder builder, List<DemoMeter> meters)
     {
-        var random = new Random(RandomSeed);
         var today = _timeProvider.GetLocalNow().Date;
-        var readings = new List<Reading>();
+        var firstDay = today.AddDays(-_options.Days);
 
-        void Add(MeterPoint point, DateTime timestamp, decimal value)
+        for (var day = firstDay; day < today; day = day.AddDays(1))
         {
-            var tariff = CostCalculator.SelectTariff(tariffs, point.EnergyType, timestamp)
-                ?? throw new InvalidOperationException($"The demo has no tariff for {point.EnergyType} on {timestamp:d}.");
-            readings.Add(new Reading
+            var schoolDay = IsSchoolDay(day);
+
+            foreach (var (point, peak) in meters)
+            {
+                // The old office meter was replaced: it only has readings from the first two weeks.
+                if (!point.IsActive && day >= firstDay.AddDays(14))
+                {
+                    continue;
+                }
+
+                switch (point.EnergyType)
+                {
+                    case EnergyType.Electricity:
+                        for (var hour = 0; hour < 24; hour++)
+                        {
+                            var share = schoolDay ? SchoolDayProfile[hour] : StandbyShare;
+                            builder.Add(point, day.AddHours(hour), builder.Vary(peak * share, 2));
+                        }
+                        break;
+                    case EnergyType.Heating:
+                        builder.Add(point, day.AddHours(6).AddMinutes(40), builder.Vary(schoolDay ? peak : peak * 0.6m, 1));
+                        break;
+                    case EnergyType.Water:
+                        builder.Add(point, day.AddHours(16), builder.Vary(schoolDay ? peak : peak * 0.1m, 2));
+                        break;
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Raises three readings well above their usual level and records an alert for each,
+    /// with the baseline taken from the same meter at the same hour over the previous four weeks.
+    /// </summary>
+    private List<AnomalyAlert> CreateAlerts(ReadingBuilder builder, List<DemoMeter> meters)
+    {
+        var today = _timeProvider.GetLocalNow().Date;
+        var lastSchoolDay = today.AddDays(-1);
+        while (!IsSchoolDay(lastSchoolDay))
+        {
+            lastSchoolDay = lastSchoolDay.AddDays(-1);
+        }
+
+        var alerts = new List<AnomalyAlert>();
+        MeterPoint Point(string serial) => meters.First(m => m.Point.SerialNumber == serial).Point;
+
+        // The computer lab was left on: late in the evening it used more than during lessons.
+        var lab = Point("DEMO-EL-204");
+        alerts.Add(Raise(builder, lab, lastSchoolDay.AddHours(22), 2.42m, "Нощна консумация, вероятно включени компютри.", schoolHoursBaseline: true));
+        Raise(builder, lab, lastSchoolDay.AddHours(23), 2.3m, description: null, schoolHoursBaseline: true);
+
+        alerts.Add(Raise(builder, Point("DEMO-H-001"), PreviousSchoolDay(lastSchoolDay).AddHours(6).AddMinutes(40), 1.38m,
+            "Над средното за последните 4 седмици."));
+        alerts.Add(Raise(builder, Point("DEMO-EL-T1"), PreviousSchoolDay(PreviousSchoolDay(lastSchoolDay)).AddHours(14), 1.27m,
+            "Над средното за последните 4 седмици."));
+
+        return alerts.Where(a => a is not null).Select(a => a!).ToList();
+    }
+
+    /// <param name="schoolHoursBaseline">Compare with the meter's usual use during lessons instead of the same hour.</param>
+    private static AnomalyAlert? Raise(
+        ReadingBuilder builder, MeterPoint point, DateTime timestamp, decimal factor, string? description, bool schoolHoursBaseline = false)
+    {
+        var reading = builder.Readings.FirstOrDefault(r => r.MeterPointId == point.Id && r.Timestamp == timestamp);
+        if (reading is null)
+        {
+            return null;
+        }
+
+        var baseline = builder.Readings
+            .Where(r => r.MeterPointId == point.Id
+                && (schoolHoursBaseline
+                    ? r.Timestamp.Hour >= SchoolHours.FirstHour && r.Timestamp.Hour <= SchoolHours.LastHour
+                    : r.Timestamp.TimeOfDay == timestamp.TimeOfDay)
+                && r.Timestamp < timestamp.Date
+                && r.Timestamp >= timestamp.Date.AddDays(-28)
+                && IsSchoolDay(r.Timestamp.Date))
+            .Select(r => r.Value)
+            .DefaultIfEmpty(reading.Value)
+            .Average();
+        baseline = Math.Round(baseline, 4);
+
+        builder.Replace(reading, Math.Round(baseline * factor, 2));
+        if (description is null)
+        {
+            return null;
+        }
+
+        return new AnomalyAlert
+        {
+            Id = Guid.NewGuid(),
+            DetectedOn = timestamp,
+            MeterPointId = point.Id,
+            ReadingId = reading.Id,
+            MeasuredValue = reading.Value,
+            ExpectedBaselineValue = baseline,
+            DeviationPercentage = Math.Round((reading.Value - baseline) / baseline * 100m, 0),
+            Description = description,
+            IsResolved = false
+        };
+    }
+
+    private static bool IsSchoolDay(DateTime day) => SchoolHours.IsSchoolDay(day);
+
+    private static DateTime PreviousSchoolDay(DateTime day)
+    {
+        do
+        {
+            day = day.AddDays(-1);
+        }
+        while (!IsSchoolDay(day));
+        return day;
+    }
+
+    /// <summary>Collects readings and prices each one by the tariff valid at its time.</summary>
+    private sealed class ReadingBuilder(List<Tariff> tariffs, Guid recordedBy, Random random)
+    {
+        public List<Reading> Readings { get; } = [];
+
+        /// <summary>Varies an amount by up to ±15 %.</summary>
+        public decimal Vary(decimal amount, int decimals) =>
+            Math.Round(amount * (decimal)(0.85 + random.NextDouble() * 0.3), decimals);
+
+        public void Add(MeterPoint point, DateTime timestamp, decimal value)
+        {
+            var tariff = Select(point, timestamp);
+            Readings.Add(new Reading
             {
                 Id = Guid.NewGuid(),
                 MeterPointId = point.Id,
@@ -172,67 +360,15 @@ public class DemoDataSeeder : IDemoDataSeeder
             });
         }
 
-        // Varies a daily amount by up to ±15 %.
-        decimal Vary(decimal amount) => Math.Round(amount * (decimal)(0.85 + random.NextDouble() * 0.3), 1);
-
-        for (var day = today.AddDays(-_options.Days); day < today; day = day.AddDays(1))
+        public void Replace(Reading reading, decimal value)
         {
-            var schoolDay = day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday);
-
-            foreach (var point in points)
-            {
-                // The old office meter was replaced: it only has readings from the first two weeks.
-                if (!point.IsActive && day >= today.AddDays(-_options.Days + 14))
-                {
-                    continue;
-                }
-
-                switch (point.EnergyType)
-                {
-                    case EnergyType.Electricity:
-                        var (dayUse, nightUse) = DailyElectricity(point.Zone.ZoneType);
-                        // Day use is read at the end of the school day, night use early in the morning.
-                        Add(point, day.AddHours(17), Vary(schoolDay ? dayUse : dayUse * 0.15m));
-                        Add(point, day.AddHours(5).AddMinutes(30), Vary(nightUse));
-                        break;
-                    case EnergyType.Heating:
-                        var heat = point.Zone.ZoneType == ZoneType.Gym ? 380m : 950m;
-                        Add(point, day.AddHours(7), Vary(schoolDay ? heat : heat * 0.6m));
-                        break;
-                    case EnergyType.Water:
-                        var water = point.Zone.ZoneType == ZoneType.Cafeteria ? 2.4m : 3.1m;
-                        Add(point, day.AddHours(16), Vary(schoolDay ? water : water * 0.1m));
-                        break;
-                }
-            }
+            var tariff = tariffs.First(t => t.Id == reading.TariffId);
+            reading.Value = value;
+            reading.CalculatedCost = CostCalculator.Calculate(value, tariff.PricePerUnit);
         }
 
-        // An unusual weekend: the computer lab was left on. Anomaly detection should catch it.
-        var lastSaturday = today.AddDays(-1);
-        while (lastSaturday.DayOfWeek != DayOfWeek.Saturday)
-        {
-            lastSaturday = lastSaturday.AddDays(-1);
-        }
-        var lab = points.First(p => p.SerialNumber == "DEMO-EL-204");
-        var spike = readings.FirstOrDefault(r => r.MeterPointId == lab.Id && r.Timestamp == lastSaturday.AddHours(17));
-        if (spike is not null)
-        {
-            readings.Remove(spike);
-            Add(lab, spike.Timestamp, 96.0m);
-        }
-
-        return readings;
+        private Tariff Select(MeterPoint point, DateTime timestamp) =>
+            CostCalculator.SelectTariff(tariffs, point.EnergyType, timestamp)
+            ?? throw new InvalidOperationException($"The demo has no tariff for {point.EnergyType} on {timestamp:d}.");
     }
-
-    /// <summary>Usual kWh on a school day and at night for each kind of room.</summary>
-    private static (decimal Day, decimal Night) DailyElectricity(ZoneType type) => type switch
-    {
-        ZoneType.ComputerLab => (42m, 4m),
-        ZoneType.Laboratory => (18m, 1.5m),
-        ZoneType.Library => (14m, 1m),
-        ZoneType.Cafeteria => (55m, 6m),
-        ZoneType.Gym => (36m, 2m),
-        ZoneType.Office => (9m, 0.8m),
-        _ => (8m, 0.5m)
-    };
 }

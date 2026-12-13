@@ -11,6 +11,7 @@ export const ZONE_TYPES = [
   'Cafeteria',
   'Corridor',
   'Office',
+  'Stairs',
   'Other',
 ] as const;
 
@@ -25,6 +26,7 @@ export const ZONE_TYPE_LABELS: Record<ZoneType, string> = {
   Cafeteria: 'Столова',
   Corridor: 'Коридор',
   Office: 'Канцелария',
+  Stairs: 'Стълбище',
   Other: 'Друго',
 };
 

@@ -339,6 +339,9 @@ namespace SchoolEnergyOptimizer.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<int?>("StudentCount")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("TotalAreaSqM")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -481,6 +484,18 @@ namespace SchoolEnergyOptimizer.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("PlanHeight")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PlanWidth")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PlanX")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PlanY")
+                        .HasColumnType("int");
 
                     b.Property<string>("ZoneType")
                         .IsRequired()

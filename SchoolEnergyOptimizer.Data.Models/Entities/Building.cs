@@ -21,5 +21,8 @@ public class Building
     [MaxLength(2000)]
     public string? Description { get; set; }
 
+    /// <summary>How many students study in the building; used for consumption per student.</summary>
+    public int? StudentCount { get; set; }
+
     public ICollection<Zone> Zones { get; set; } = new List<Zone>();
 }

@@ -13,7 +13,7 @@ public class ReadingService : IReadingService
     /// <summary>The list shows at most this many readings, newest first.</summary>
     public const int MaxListSize = 500;
 
-    private static readonly Expression<Func<Reading, ReadingDto>> ToDto = r => new ReadingDto(
+    internal static readonly Expression<Func<Reading, ReadingDto>> ToDto = r => new ReadingDto(
         r.Id,
         r.MeterPointId,
         r.MeterPoint.Name,

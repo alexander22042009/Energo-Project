@@ -37,6 +37,7 @@ public static class DependencyInjection
         services.AddScoped<IZoneService, ZoneService>();
         services.AddScoped<IMeterPointService, MeterPointService>();
         services.AddScoped<IReadingService, ReadingService>();
+        services.AddScoped<IDashboardService, DashboardService>();
 
         return services;
     }

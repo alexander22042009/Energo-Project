@@ -1,23 +1,620 @@
-.page-intro {
-  h1 {
-    font-size: 2.5rem;
-    margin: 0.5rem 0 0.75rem;
-  }
+// Dashboard "v2 / 02 Табло" from the Figma design: hero, school-day chart, floor plan and notes.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  // The design is drawn for a 1440 px window: 1264 px of content. Wider windows keep the same layout.
+  max-width: 1264px;
+}
 
-  p {
-    margin: 0;
-    font-size: 1.125rem;
+p {
+  margin: 0;
+}
+
+.sheet {
+  padding: 24px 28px 28px;
+  background: var(--color-surface);
+  border: var(--border-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ink);
+}
+
+h2 {
+  margin: 0;
+  font: 600 22px var(--font-display);
+  color: var(--color-ink);
+}
+
+.overline {
+  font: 500 12px var(--font-mono);
+  color: var(--color-muted);
+  white-space: pre;
+
+  &.small {
+    margin-top: 4px;
+    font-size: 11px;
   }
 }
 
-.ok {
-  color: var(--color-success);
-}
-
-.warn {
-  color: var(--color-warning);
+.muted {
+  color: var(--color-muted);
 }
 
 .error {
   color: var(--color-danger);
+}
+
+.retry {
+  display: inline-block;
+  margin-top: 12px;
+}
+
+.hand {
+  font: 700 1.75rem var(--font-hand);
+  color: var(--color-primary);
+}
+
+.empty-board .hand {
+  margin-bottom: 6px;
+}
+
+// Chips (Figma "Chip": 11px bold mono, 1px border, 2px radius).
+.chip {
+  display: inline-block;
+  padding: 3px 8px;
+  border: 1px solid var(--color-ink);
+  border-radius: 2px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: 700 11px var(--font-mono);
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  &.success {
+    border-color: var(--color-success);
+    background: var(--color-success-soft);
+    color: var(--color-success);
+  }
+
+  &.warning {
+    border-color: var(--color-warning);
+    background: var(--color-warning-soft);
+    color: var(--color-warning);
+  }
+
+  &.danger {
+    border-color: var(--color-danger);
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
+  }
+
+  &.info {
+    border-color: var(--color-info);
+    background: var(--color-info-soft);
+    color: var(--color-info);
+  }
+}
+
+button.chip {
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+// Hero.
+.hero {
+  display: flex;
+  align-items: flex-end;
+  gap: 56px;
+}
+
+.hero-main {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+
+  .chip {
+    margin-bottom: 18px;
+  }
+}
+
+.big {
+  font: 700 96px/1.24 var(--font-display);
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+
+.unit {
+  font: 500 28px/1.24 var(--font-display);
+  color: var(--color-muted);
+}
+
+.sentence {
+  max-width: 620px;
+  font: 400 20px/1.45 var(--font-body);
+  color: var(--color-ink);
+
+  strong {
+    font-weight: 700;
+  }
+
+  .money {
+    color: var(--color-primary);
+  }
+
+  .outside {
+    color: var(--color-warning);
+    text-decoration: underline;
+  }
+}
+
+.ledger-card {
+  display: flex;
+  flex: 0 0 420px;
+  flex-direction: column;
+}
+
+.hand-note {
+  min-height: 56.9px;
+  padding: 16px 0 8px 120px;
+  font: 700 26px/1 var(--font-hand);
+  color: var(--color-primary);
+  transform: rotate(-4deg);
+  transform-origin: left bottom;
+  white-space: nowrap;
+
+  &.worse {
+    color: var(--color-warning);
+  }
+}
+
+.ledger-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 0;
+  border-bottom: 1px dashed var(--color-ink);
+}
+
+.ledger-label {
+  flex: 1 1 0;
+  font: 500 12px var(--font-mono);
+  color: var(--color-muted);
+  text-transform: uppercase;
+}
+
+.ledger-hint {
+  font: 500 13px var(--font-body);
+  color: var(--color-ink);
+
+  &.critical {
+    color: var(--color-danger);
+  }
+}
+
+.ledger-value {
+  font: 600 24px var(--font-display);
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+
+// Card headers.
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+
+  > div {
+    flex: 1 1 0;
+  }
+}
+
+.legend {
+  display: flex;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font: 500 13px var(--font-body);
+    color: var(--color-muted);
+    white-space: nowrap;
+  }
+}
+
+.swatch {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--color-ink);
+  background: var(--color-primary);
+
+  &.outside {
+    background: rgb(15 118 110 / 35%);
+  }
+
+  &.anomaly {
+    background: var(--color-danger);
+  }
+}
+
+// School-day chart: 24 hour slots across the width, bars on a 230 px plot.
+.day-chart {
+  position: relative;
+  height: 260px;
+}
+
+.shift {
+  position: absolute;
+  top: 0;
+  height: 230px;
+  background: var(--color-primary-tint);
+
+  span {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    font: 700 11px var(--font-mono);
+    color: var(--color-primary);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  // 07:30–13:00 and 13:00–18:30 on a 24-hour axis.
+  &.first {
+    left: calc(7.5 / 24 * 100%);
+    width: calc(5.5 / 24 * 100%);
+  }
+
+  &.second {
+    left: calc(13 / 24 * 100%);
+    width: calc(5.5 / 24 * 100%);
+  }
+}
+
+.slot {
+  position: absolute;
+  top: 0;
+  width: calc(100% / 24);
+  height: 260px;
+}
+
+.bar {
+  position: absolute;
+  bottom: 30px;
+  left: 17.88%;
+  width: 64.24%;
+  box-sizing: border-box;
+  border: 1px solid var(--color-ink);
+  border-radius: 2px 2px 0 0;
+  background: var(--color-primary);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
+
+  &:focus {
+    outline: none;
+  }
+
+  // The hovered bar lifts a little with the ink shadow of the design; the others step back.
+  &.active {
+    transform: translateY(-4px);
+    box-shadow: 3px 3px 0 var(--color-ink);
+  }
+
+  &.dimmed {
+    opacity: 0.55;
+  }
+
+  &.outside {
+    background: rgb(15 118 110 / 35%);
+  }
+
+  &.anomaly {
+    background: var(--color-danger);
+  }
+}
+
+.tick {
+  position: absolute;
+  top: 240px;
+  left: calc(17.88% - 5px);
+  font: 400 10px var(--font-mono);
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.baseline {
+  position: absolute;
+  top: 230px;
+  left: 0;
+  width: 100%;
+  height: 1.5px;
+  background: var(--color-ink);
+}
+
+.tooltip {
+  position: absolute;
+  z-index: 2;
+  min-width: 190px;
+  max-width: 300px;
+  padding: 10px 12px;
+  background: var(--color-surface);
+  border: var(--border-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ink-small);
+  transform: translateX(-50%);
+  pointer-events: none;
+
+  &.align-left {
+    transform: translateX(-20%);
+  }
+
+  &.align-right {
+    transform: translateX(-85%);
+  }
+
+  p {
+    font: 400 12px/1.4 var(--font-body);
+    color: var(--color-ink);
+  }
+}
+
+.tooltip .tooltip-time {
+  font: 500 11px var(--font-mono);
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.tooltip .tooltip-value {
+  margin-top: 2px;
+  font: 600 20px var(--font-display);
+  white-space: nowrap;
+
+  small {
+    font: 500 12px var(--font-mono);
+    color: var(--color-muted);
+  }
+}
+
+.tooltip .tooltip-flag {
+  margin-top: 8px;
+  font: 700 11px var(--font-mono);
+  color: var(--color-danger);
+  text-transform: uppercase;
+}
+
+.tooltip-issue {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--color-ink);
+
+  .issue-title {
+    font-weight: 600;
+    font-size: 13px;
+  }
+
+  .issue-text {
+    color: var(--color-muted);
+  }
+}
+
+// Floor plan and notes.
+.bottom {
+  display: flex;
+  align-items: stretch;
+  gap: 32px;
+}
+
+.floor-plan {
+  flex: 0 0 auto;
+}
+
+.plan-head {
+  gap: 8px;
+
+  h2 {
+    flex: 1 1 0;
+    margin-right: 8px;
+  }
+}
+
+.plan {
+  position: relative;
+  box-sizing: border-box;
+  width: 660px;
+  height: 300px;
+  overflow: hidden;
+  border: 2.5px solid var(--color-ink);
+  background: var(--color-surface);
+}
+
+.room {
+  position: absolute;
+  overflow: hidden;
+  border: 1.5px solid var(--color-ink);
+  background: var(--color-surface);
+  color: var(--color-ink);
+
+  &.stairs {
+    background: var(--color-bg);
+  }
+
+  &.critical {
+    border: 2.5px solid var(--color-danger);
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
+
+    .room-name {
+      top: 7.5px;
+      left: 7.5px;
+    }
+
+    .room-kwh {
+      left: 7.5px;
+    }
+  }
+}
+
+.heat {
+  position: absolute;
+  inset: -1.5px;
+  background: var(--color-primary);
+}
+
+.room-name {
+  position: absolute;
+  top: 8.5px;
+  left: 8.5px;
+  font: 600 13px var(--font-body);
+  white-space: nowrap;
+}
+
+.room-kwh {
+  position: absolute;
+  bottom: 10px;
+  left: 8.5px;
+  font: 500 11px var(--font-mono);
+  white-space: nowrap;
+}
+
+.heat-legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  font: 500 11px var(--font-mono);
+  color: var(--color-muted);
+  text-transform: uppercase;
+}
+
+.heat-step {
+  width: 32px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--color-ink);
+
+  span {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--color-primary);
+  }
+}
+
+.notes {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.notes-head {
+  margin-bottom: 12px;
+
+  h2 {
+    flex: 1 1 0;
+  }
+}
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px dashed var(--color-ink);
+}
+
+.note-body {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.note-time {
+  font: 500 11px var(--font-mono);
+  color: var(--color-muted);
+  white-space: pre;
+}
+
+.note-title {
+  font: 600 15px var(--font-body);
+  color: var(--color-ink);
+}
+
+.note-text {
+  font: 400 13px var(--font-body);
+  color: var(--color-muted);
+}
+
+.note-delta {
+  font: 700 20px var(--font-display);
+  color: var(--color-warning);
+  white-space: nowrap;
+
+  &.critical {
+    color: var(--color-danger);
+  }
+}
+
+.quiet {
+  margin-top: 16px;
+}
+
+.all-alerts {
+  margin-top: auto;
+  font-size: 14px;
+}
+
+.notes > .note:last-of-type {
+  margin-bottom: 20px;
+}
+
+@media (max-width: 1300px) {
+  .bottom {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 1100px) {
+  .hero {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ledger-card {
+    flex-basis: auto;
+  }
+
+  .big {
+    font-size: 64px;
+  }
+}
+
+@media (max-width: 900px) {
+  .day-chart,
+  .plan {
+    overflow-x: auto;
+  }
+
+  .legend {
+    flex-wrap: wrap;
+  }
 }

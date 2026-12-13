@@ -1,19 +1,206 @@
-<section class="page-intro">
-  <span class="mono">Състояние на системата</span>
-  <h1>Табло</h1>
+@if (loading()) {
+  <p class="muted">Зареждане…</p>
+} @else if (loadError()) {
+  <p class="error">{{ loadError() }}</p>
+  <button type="button" class="btn-secondary retry" (click)="load()">Опитай отново</button>
+} @else if (data(); as d) {
+  @if (!d.buildingId) {
+    <section class="sheet empty-board">
+      <p class="hand">още няма сгради…</p>
+      <p class="muted">Администраторът добавя сградите, зоните и измервателните точки от раздел „04 Сгради“.</p>
+    </section>
+  } @else {
+    <section class="hero" aria-label="Обобщение за месеца">
+      <div class="hero-main">
+        <p class="overline">{{ d.monthStart | date: 'LLLL yyyy' | uppercase }}  ·  {{ d.buildingName | uppercase }}</p>
+        <div class="headline">
+          <p class="big">{{ d.monthKwh | number: '1.0-0' }}</p>
+          <p class="unit">kWh</p>
+          @if (change(); as c) {
+            <span class="chip" [class.success]="c <= 0" [class.warning]="c > 0">
+              {{ c > 0 ? '+' : '−' }}{{ c < 0 ? -c : c }}% спрямо {{ previousMonth() | date: 'LLLL' }}
+            </span>
+          } @else if (change() === 0) {
+            <span class="chip success">0% спрямо {{ previousMonth() | date: 'LLLL' }}</span>
+          }
+        </div>
+        <p class="sentence">
+          Училището е изразходвало <strong class="money">{{ d.monthCost | number: '1.0-0' }} €</strong> този месец.
+          <strong class="outside">{{ d.outsideSchoolPercent }}%</strong> от енергията е използвана извън учебно време.
+        </p>
+      </div>
 
-  @switch (connection()) {
-    @case ('checking') {
-      <p>Проверка на връзката със сървъра…</p>
-    }
-    @case ('connected') {
-      <p class="ok">Сървърът и базата данни са свързани.</p>
-    }
-    @case ('no-database') {
-      <p class="warn">Сървърът работи, но няма връзка с базата данни.</p>
-    }
-    @case ('offline') {
-      <p class="error">Няма връзка със сървъра.</p>
-    }
+      <div class="ledger-card">
+        @if (change(); as c) {
+          <p class="hand-note" [class.worse]="c > 0">
+            {{ c > 0 ? 'повече от ' : 'по-добре от ' }}{{ previousMonth() | date: 'LLLL' }}{{ c > 0 ? ' ↑' : '! ↓' }}
+          </p>
+        } @else {
+          <p class="hand-note"></p>
+        }
+        <div class="ledger-row">
+          <span class="ledger-label">Разход</span>
+          <span class="ledger-value">{{ d.monthCost | number: '1.0-0' }} €</span>
+        </div>
+        <div class="ledger-row">
+          <span class="ledger-label">Предупреждения</span>
+          @if (d.criticalAlertCount > 0) {
+            <span class="ledger-hint critical">{{ d.criticalAlertCount }} критично</span>
+          }
+          <span class="ledger-value">{{ d.openAlertCount }}</span>
+        </div>
+        <div class="ledger-row">
+          <span class="ledger-label">На ученик</span>
+          @if (d.kwhPerStudent !== null) {
+            <span class="ledger-hint">{{ d.studentCount }} ученици</span>
+            <span class="ledger-value">{{ d.kwhPerStudent | number: '1.1-1' }} kWh</span>
+          } @else {
+            <span class="ledger-hint">няма брой ученици</span>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="sheet school-day" aria-labelledby="school-day-title">
+      <div class="card-head">
+        <div>
+          <h2 id="school-day-title">Един учебен ден</h2>
+          @if (d.schoolDay; as day) {
+            <p class="overline small">{{ day.date | date: 'EEEE, dd.MM.yyyy' | uppercase }}  ·  КОНСУМАЦИЯ ПО ЧАСОВЕ, kWh</p>
+          }
+        </div>
+        <ul class="legend" aria-label="Легенда">
+          <li><span class="swatch school"></span>в учебно време</li>
+          <li><span class="swatch outside"></span>извън учебно време</li>
+          <li><span class="swatch anomaly"></span>аномалия</li>
+        </ul>
+      </div>
+
+      @if (d.schoolDay; as day) {
+        <div class="day-chart" role="img"
+             [attr.aria-label]="'Консумация по часове на ' + (day.date | date: 'dd.MM.yyyy')">
+          <div class="shift first"><span>I смяна · 07:30–13:00</span></div>
+          <div class="shift second"><span>II смяна · 13:00–18:30</span></div>
+
+          @for (hour of day.hours; track hour.hour) {
+            <div class="slot" [style.left.%]="(hour.hour / 24) * 100"
+                 (mouseenter)="hoveredHour.set(hour.hour)" (mouseleave)="hoveredHour.set(null)">
+              <div class="bar" tabindex="0"
+                   [class.outside]="!hour.isSchoolTime && !hour.isAnomaly"
+                   [class.anomaly]="hour.isAnomaly"
+                   [class.active]="hoveredHour() === hour.hour"
+                   [class.dimmed]="hoveredHour() !== null && hoveredHour() !== hour.hour"
+                   [style.height.px]="barHeight(hour)"
+                   [attr.aria-label]="hourRange(hour.hour) + ', ' + (hour.kwh | number: '1.0-1') + ' kWh' + (hour.isAnomaly ? ', аномалия' : '')"
+                   (focus)="hoveredHour.set(hour.hour)" (blur)="hoveredHour.set(null)"></div>
+              @if (hour.hour % 2 === 0) {
+                <span class="tick">{{ hourLabel(hour.hour) }}</span>
+              }
+            </div>
+          }
+          <div class="baseline"></div>
+
+          @if (hovered(); as hour) {
+            <div class="tooltip" role="tooltip"
+                 [class.align-left]="hour.hour < 3" [class.align-right]="hour.hour > 20"
+                 [style.left.%]="((hour.hour + 0.5) / 24) * 100"
+                 [style.bottom.px]="barHeight(hour) + 42">
+              <p class="tooltip-time">{{ hourRange(hour.hour) }} · {{ hour.isSchoolTime ? 'в учебно време' : 'извън учебно време' }}</p>
+              <p class="tooltip-value">{{ hour.kwh | number: '1.0-1' }} <small>kWh</small></p>
+              @if (hour.isAnomaly) {
+                <p class="tooltip-flag">Аномалия</p>
+                @for (issue of hour.issues; track issue.title) {
+                  <div class="tooltip-issue">
+                    <p class="issue-title">{{ issue.title }}</p>
+                    <p>
+                      {{ issue.kwh | number: '1.0-1' }} kWh вместо обичайните {{ issue.usualKwh | number: '1.0-1' }} kWh
+                      (+{{ issue.deviationPercentage | number: '1.0-0' }}%)
+                    </p>
+                    @if (issue.description) {
+                      <p class="issue-text">{{ issue.description }}</p>
+                    }
+                  </div>
+                }
+              }
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="muted">Няма почасови показания за ток в последните две седмици.</p>
+      }
+    </section>
+
+    <div class="bottom">
+      <section class="sheet floor-plan" aria-labelledby="plan-title">
+        <div class="card-head plan-head">
+          <h2 id="plan-title">План на сградата</h2>
+          @for (f of d.floors; track f.floor) {
+            <button type="button" class="chip" [class.info]="floor()?.floor === f.floor"
+                    [attr.aria-pressed]="floor()?.floor === f.floor" (click)="selectedFloor.set(f.floor)">
+              {{ floorLabel(f.floor) }}
+            </button>
+          }
+        </div>
+
+        @if (floor(); as f) {
+          <div class="plan" [attr.aria-label]="'План: ' + floorLabel(f.floor)">
+            @for (room of f.rooms; track room.zoneId) {
+              <div class="room"
+                   [class.stairs]="room.zoneType === 'Stairs'"
+                   [class.critical]="room.hasCriticalAlert"
+                   [style.left]="'calc(' + room.x * 10 + 'px - 2.5px)'"
+                   [style.top]="'calc(' + room.y * 10 + 'px - 2.5px)'"
+                   [style.width.px]="room.width * 10"
+                   [style.height.px]="room.height * 10"
+                   [attr.title]="room.name + (room.kwh !== null ? ' · ' + (room.kwh | number: '1.0-0') + ' kWh този месец' : '')">
+                @if (room.zoneType !== 'Stairs' && !room.hasCriticalAlert) {
+                  <div class="heat" [style.opacity]="heat(room)"></div>
+                }
+                <span class="room-name">{{ room.name }}</span>
+                @if (room.kwh !== null && room.height >= 6) {
+                  <span class="room-kwh">{{ room.kwh | number: '1.0-0' }} kWh</span>
+                }
+              </div>
+            }
+          </div>
+          <div class="heat-legend">
+            <span>Ниска</span>
+            @for (step of heatSteps; track step) {
+              <span class="heat-step"><span [style.opacity]="step"></span></span>
+            }
+            <span>Висока</span>
+          </div>
+        } @else {
+          <p class="muted">Зоните на тази сграда още нямат място на плана.</p>
+        }
+      </section>
+
+      <section class="sheet notes" aria-labelledby="notes-title">
+        <div class="card-head notes-head">
+          <h2 id="notes-title">Бележки</h2>
+          @if (d.openAlertCount > 0) {
+            <span class="chip danger">{{ d.openAlertCount }} {{ d.openAlertCount === 1 ? 'нова' : 'нови' }}</span>
+          }
+        </div>
+
+        @for (note of d.notes; track note.id) {
+          <article class="note">
+            <div class="note-body">
+              <p class="note-time">{{ note.detectedOn | date: 'dd.MM  HH:mm' }}</p>
+              <p class="note-title">{{ note.title }}</p>
+              @if (note.description) {
+                <p class="note-text">{{ note.description }}</p>
+              }
+            </div>
+            <p class="note-delta" [class.critical]="note.isCritical">+{{ note.deviationPercentage | number: '1.0-0' }}%</p>
+          </article>
+        } @empty {
+          <p class="hand quiet">всичко е спокойно…</p>
+          <p class="muted">Няма нови предупреждения за необичайно потребление.</p>
+        }
+
+        <a routerLink="/alerts" class="btn-secondary all-alerts">Всички предупреждения →</a>
+      </section>
+    </div>
   }
-</section>
+}

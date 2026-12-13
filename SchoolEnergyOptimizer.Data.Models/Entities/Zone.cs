@@ -19,6 +19,18 @@ public class Zone
 
     public ZoneType ZoneType { get; set; }
 
+    /// <summary>
+    /// Place of the room on the floor plan, in plan units (one unit is 10 px; a floor is 66 × 30 units).
+    /// Zones without a place are not drawn on the plan.
+    /// </summary>
+    public int? PlanX { get; set; }
+
+    public int? PlanY { get; set; }
+
+    public int? PlanWidth { get; set; }
+
+    public int? PlanHeight { get; set; }
+
     public Guid BuildingId { get; set; }
 
     public Building Building { get; set; } = null!;
