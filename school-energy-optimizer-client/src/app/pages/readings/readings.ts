@@ -17,6 +17,9 @@ function localDateTime(date: Date): string {
   );
 }
 
+/** Same limit as ReadingService.MaxListSize on the server. */
+const MAX_READINGS = 500;
+
 /** All readings with a filter by meter point and period, and a form for entering a new one. */
 @Component({
   selector: 'app-readings',
@@ -46,6 +49,8 @@ export class Readings {
   protected readonly notice = signal<string | null>(null);
 
   protected readonly totalCost = computed(() => this.readings().reduce((sum, r) => sum + r.calculatedCost, 0));
+  /** The API returns at most this many readings, newest first; a full list means older ones are left out. */
+  protected readonly isCapped = computed(() => this.readings().length >= MAX_READINGS);
 
   protected readonly filter = this.fb.group({
     meterPointId: [''],

@@ -132,6 +132,44 @@ public sealed class DashboardServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Get_UsesTheAlertBaseline_SoTheChartMatchesTheNotes()
+    {
+        // The alert compares the night with the lab's use during lessons, not with an ordinary night.
+        foreach (var day in new[] { 2, 3, 4, 7 })
+        {
+            AddReading(_labPointId, new DateTime(2026, 12, day, 22, 0, 0), 0.5m);
+            AddReading(_labPointId, new DateTime(2026, 12, day, 23, 0, 0), 0.5m);
+        }
+        var night = AddReading(_labPointId, new DateTime(2026, 12, 9, 22, 0, 0), 9m);
+        AddReading(_labPointId, new DateTime(2026, 12, 9, 23, 0, 0), 7.44m);
+        _db.AnomalyAlerts.Add(new AnomalyAlert
+        {
+            Id = Guid.NewGuid(),
+            MeterPointId = _labPointId,
+            ReadingId = night.Id,
+            DetectedOn = night.Timestamp,
+            MeasuredValue = 9m,
+            ExpectedBaselineValue = 3.72m,
+            DeviationPercentage = 142m,
+            Description = "Нощна консумация."
+        });
+        _db.SaveChanges();
+
+        var dashboard = await _service.GetAsync();
+
+        var hours = Assert.IsType<Services.Core.Models.SchoolDayDto>(dashboard.SchoolDay).Hours;
+        var alerted = Assert.Single(hours[22].Issues);
+        Assert.Equal(3.72m, alerted.UsualKwh);
+        Assert.Equal(dashboard.Notes.Single().DeviationPercentage, alerted.DeviationPercentage);
+
+        // The next hour has no alert of its own, so it is measured against the same baseline.
+        var nextHour = Assert.Single(hours[23].Issues);
+        Assert.Equal(3.72m, nextHour.UsualKwh);
+        Assert.Equal(100, nextHour.DeviationPercentage);
+        Assert.Equal("Нощна консумация.", nextHour.Description);
+    }
+
+    [Fact]
     public async Task Get_IsEmpty_WithoutBuildings()
     {
         _db.Buildings.RemoveRange(_db.Buildings);

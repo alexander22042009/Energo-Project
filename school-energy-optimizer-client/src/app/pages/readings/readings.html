@@ -1,7 +1,7 @@
 <header class="page-head">
   <div>
     <span class="mono">
-      Раздел 02 · {{ readings().length }} {{ readings().length === 1 ? 'показание' : 'показания' }}
+      Раздел 02 · {{ isCapped() ? 'последните ' : '' }}{{ readings().length }} {{ readings().length === 1 ? 'показание' : 'показания' }}
       · {{ totalCost() | number: '1.2-2' }} €
     </span>
     <h1>Показания</h1>

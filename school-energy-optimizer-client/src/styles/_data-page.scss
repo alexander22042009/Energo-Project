@@ -28,7 +28,8 @@
 
   .layout {
     display: grid;
-    grid-template-columns: 1fr;
+    // minmax(0, …) lets the column shrink below the table's width, so a wide table scrolls inside its sheet.
+    grid-template-columns: minmax(0, 1fr);
     gap: 32px;
     align-items: start;
 
@@ -43,6 +44,7 @@
     border: var(--border-ink);
     border-radius: var(--radius);
     box-shadow: var(--shadow-ink);
+    overflow-x: auto;
   }
 
   .ledger {
@@ -247,7 +249,7 @@
 
   @media (max-width: 1100px) {
     .layout.with-form {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 }

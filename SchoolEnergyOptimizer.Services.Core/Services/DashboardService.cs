@@ -196,10 +196,10 @@ public class DashboardService : IDashboardService
             .Select(m => new { m.Id, m.Name, ZoneName = m.Zone.Name, PointsInZone = m.Zone.MeterPoints.Count })
             .ToDictionaryAsync(m => m.Id, cancellationToken);
         var readingIds = dayReadings.Select(r => r.Id).ToList();
-        var alertTexts = await _dbContext.AnomalyAlerts
+        var alerts = await _dbContext.AnomalyAlerts
             .AsNoTracking()
             .Where(a => readingIds.Contains(a.ReadingId))
-            .Select(a => new { a.ReadingId, a.Description })
+            .Select(a => new { a.ReadingId, a.MeterPointId, a.ExpectedBaselineValue, a.Description })
             .ToListAsync(cancellationToken);
 
         var hours = Enumerable.Range(0, 24)
@@ -213,12 +213,18 @@ public class DashboardService : IDashboardService
                     .Select(x =>
                     {
                         var meter = meters[x.Reading.MeterPointId];
+
+                        // An alert on this meter that day sets the baseline, so the chart and the notes show the same numbers.
+                        var meterAlerts = alerts.Where(a => a.MeterPointId == x.Reading.MeterPointId).ToList();
+                        var alert = meterAlerts.FirstOrDefault(a => a.ReadingId == x.Reading.Id) ?? meterAlerts.FirstOrDefault();
+                        var usual = alert is { ExpectedBaselineValue: > 0 } ? alert.ExpectedBaselineValue : x.Usual;
+
                         return new HourIssueDto(
                             NoteTitle(meter.ZoneName, meter.Name, meter.PointsInZone),
                             x.Reading.Value,
-                            Math.Round(x.Usual, 2),
-                            (int)Math.Round((x.Reading.Value - x.Usual) / x.Usual * 100m),
-                            alertTexts.FirstOrDefault(a => a.ReadingId == x.Reading.Id)?.Description);
+                            Math.Round(usual, 2),
+                            (int)Math.Round((x.Reading.Value - usual) / usual * 100m),
+                            alert?.Description);
                     })
                     .ToList();
                 return new HourDto(hour, inHour.Sum(r => r.Value), SchoolHours.IsSchoolTime(day.AddHours(hour)), issues.Count > 0, issues);
